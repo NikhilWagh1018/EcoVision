@@ -30,6 +30,10 @@ export default function Camera({ title, ghostUrl, onCapture, onCancel }: Props) 
   const [ghostOpacity, setGhostOpacity] = useState(0.35);
   const [ghostOn, setGhostOn] = useState(true);
   const [warn, setWarn] = useState<string | null>(null);
+  // The first photo can fail to load (server asleep, photo gone, bad address). Say so on screen instead of showing a broken icon.
+  const [ghostTry, setGhostTry] = useState(0);
+  const [ghostBroken, setGhostBroken] = useState(false);
+  const ghostSrc = ghostUrl ? `${ghostUrl}${ghostUrl.includes("?") ? "&" : "?"}t=${ghostTry}` : null;
 
   useEffect(() => {
     let stream: MediaStream | undefined;
@@ -89,7 +93,9 @@ export default function Camera({ title, ghostUrl, onCapture, onCancel }: Props) 
   return (
     <div className="camera">
       <video ref={video} autoPlay playsInline muted />
-      {ghostUrl && ghostOn && <img className="ghost" src={ghostUrl} alt="" style={{ opacity: ghostOpacity }} />}
+      {ghostSrc && ghostOn && !ghostBroken && (
+        <img className="ghost" src={ghostSrc} alt="" style={{ opacity: ghostOpacity }} onError={() => setGhostBroken(true)} />
+      )}
       <div className="camera-top">
         <button className="chip" onClick={onCancel}>Back</button>
         <strong>{title}</strong>
@@ -102,11 +108,19 @@ export default function Camera({ title, ghostUrl, onCapture, onCancel }: Props) 
       {warn && <p className="camera-error" role="alert">{warn}</p>}
       <div className="camera-bottom">
         <p className="hint">
-          {ghostUrl
+          {ghostUrl && ghostBroken
+            ? "The first photo could not be loaded. You can still take the photo from the same spot."
+            : ghostUrl
             ? "Line up the faint outline with the same spot, then take the photo."
             : "Stand 3 to 4 metres from the spot, stay still and don't zoom. Keep the whole pile in view."}
         </p>
-        {ghostUrl && (
+        {ghostUrl && ghostBroken && (
+          <div className="ghost-controls">
+            <button className="chip" onClick={() => { setGhostBroken(false); setGhostTry((n) => n + 1); }}>Try loading it again</button>
+            <small className="ghost-url">{ghostUrl}</small>
+          </div>
+        )}
+        {ghostUrl && !ghostBroken && (
           <div className="ghost-controls">
             <label>
               Outline
