@@ -6,6 +6,40 @@
     <meta name="theme-color" content="#0B5C63" />
     <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" />
     <title>EcoVision Pune: every waste spot, in public</title>
+    <style>
+      /* First paint: shown straight from the HTML, before any script loads. Removed by src/splash.ts. */
+      #splash { position:fixed; inset:0; z-index:99999; display:grid; place-items:center; align-content:center; gap:0;
+        background:radial-gradient(120% 90% at 50% 38%, #0F7580 0%, #0B5C63 45%, #073F45 100%); color:#fff; text-align:center;
+        font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif; transition:opacity .4s ease; padding:24px; }
+      #splash.out { opacity:0; pointer-events:none; }
+      #splash .sp-mark { position:relative; width:84px; height:84px; margin-bottom:22px; display:grid; place-items:center; }
+      #splash .sp-mark::before, #splash .sp-mark::after { content:""; position:absolute; inset:0; border-radius:50%; border:2px solid #9ADBD2; opacity:0; animation:splash-ping 2.4s ease-out infinite; }
+      #splash .sp-mark::after { animation-delay:1.2s; }
+      #splash .sp-mark svg { position:relative; width:44px; height:44px; }
+      #splash h1 { margin:0; font-size:clamp(2.2rem,9vw,3.2rem); font-weight:700; letter-spacing:-.02em; line-height:1; }
+      #splash h1 span { color:#9ADBD2; }
+      #splash .sp-tag { margin:12px 0 0; font-size:1rem; color:#D6EFEC; max-width:26ch; text-wrap:balance; }
+      #splash .sp-bar { width:min(220px,60vw); height:4px; margin:28px auto 10px; border-radius:2px; background:#ffffff2e; overflow:hidden; }
+      #splash .sp-bar i { display:block; width:40%; height:100%; border-radius:2px; background:#9ADBD2; animation:splash-bar 1.4s ease-in-out infinite; }
+      #splash .sp-load { margin:0; font-size:.85rem; letter-spacing:.04em; color:#D6EFEC; }
+      #splash .sp-slow { margin:14px 0 0; font-size:.82rem; color:#B7DDD9; max-width:34ch; opacity:0; transition:opacity .6s ease; }
+      #splash .sp-slow.on { opacity:1; }
+      @keyframes splash-ping { 0% { transform:scale(.5); opacity:.7; } 100% { transform:scale(1.5); opacity:0; } }
+      @keyframes splash-bar { 0% { transform:translateX(-110%); } 100% { transform:translateX(280%); } }
+      @media (prefers-reduced-motion: reduce) { #splash .sp-mark::before, #splash .sp-mark::after { animation:none; opacity:.35; transform:scale(1.1); } #splash .sp-bar i { animation:none; width:100%; opacity:.6; } #splash { transition:none; } }
+    </style>
   </head>
-  <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+  <body>
+    <div id="splash" role="status" aria-live="polite">
+      <div class="sp-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none"><path d="M24 4C15.7 4 9 10.5 9 18.6 9 29.4 24 44 24 44s15-14.6 15-25.4C39 10.5 32.3 4 24 4Z" fill="#fff"/><path d="M24 12c-5 2-8 6-8 10 3 0 6-.6 8-3 2 2.4 5 3 8 3 0-4-3-8-8-10Z" fill="#0B5C63"/><path d="M24 19v9" stroke="#0B5C63" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+      <h1>Eco<span>Vision</span></h1>
+      <p class="sp-tag">Every waste spot in Pune, in public</p>
+      <div class="sp-bar" aria-hidden="true"><i></i></div>
+      <p class="sp-load">Loading…</p>
+      <p class="sp-slow" id="splash-slow">Waking up the server. The first visit can take up to a minute.</p>
+    </div>
+    <script>setTimeout(function () { var e = document.getElementById("splash-slow"); if (e) e.className = "sp-slow on"; }, 6000);</script>
+    <div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
 </html>

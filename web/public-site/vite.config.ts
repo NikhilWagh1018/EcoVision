@@ -12,7 +12,7 @@ export default defineConfig({
         short_name: "EcoVision",
         description: "Every waste spot in Pune, in public. Report a spot in seconds.",
         theme_color: "#0B5C63",
-        background_color: "#F7FAFA",
+        background_color: "#0B5C63",
         display: "standalone",
         orientation: "portrait",
         icons: [
