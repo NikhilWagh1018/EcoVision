@@ -3,7 +3,9 @@ import maplibregl, { GeoJSONSource, Map, Marker } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./layout.css";
 import { NotGarbageReason, PublicSpot, REASONS, SpotPhoto, Stats, WardCount, fetchPhotos, fetchSpots, fetchStats, fetchWards, rememberSignal, sendSignal, shareUrl, signalsDone } from "./api";
-import { complaintLetter, escalationText } from "./letter";
+import { escalationText } from "./letter";
+import Escalation from "./Escalation";
+import PhoneReport from "./PhoneReport";
 import { PMC_CONTACT } from "./data/pmc2026";
 
 const WASTE_LABEL: Record<string, string> = { bagged: "Bagged waste", loose: "Loose waste", burnt: "Burnt waste", mixed: "Mixed waste", near_drain: "Near a drain" };
@@ -86,6 +88,7 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
   const [done, setDone] = useState<string[]>(signalsDone);
   const [sigMsg, setSigMsg] = useState<string | null>(null);
   const [pickFor, setPickFor] = useState<number | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
   const signal = async (id: number, kind: "seen" | "not-garbage", reason?: NotGarbageReason) => {
     setPickFor(null);
     try {
@@ -354,19 +357,8 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
 
   return (
     <div className="app">
-      <header className="bar">
-        <h1>EcoVision <span>Pune</span></h1>
-        <div className="barright">
-        <a className="navlink" href="#/know">Your ward</a>
-        <a className="navlink" href="#/wards">Wards</a>
-        <a className="navlink" href="#/insights">Insights</a>
-        <div className="seg" role="tablist" aria-label="View">
-          <button role="tab" aria-selected={view === "map"} className={view === "map" ? "on" : ""} onClick={() => setView("map")}>Map</button>
-          <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>List</button>
-        </div></div>
-      </header>
-
-      <main className={"stage" + (view === "map" && full ? " hasPanel" : "")}>
+      <main className={"stage" + (view === "map" && full ? " hasPanel" : "") + (showFilters ? " filtersOpen" : "")}>
+        <div className="topstack">
         <div className="floatbar">
           <div className="search">
             <input type="search" placeholder="Search a ward or spot number" aria-label="Search wards or spots" value={query}
@@ -383,18 +375,26 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
               </ul>
             )}
           </div>
-          <select value={sev} aria-label="Severity" onChange={(e) => setSev(e.target.value)}>
+          <button className={"filterbtn" + (showFilters ? " on" : "")} aria-expanded={showFilters} aria-label="Filters" onClick={() => setShowFilters((v) => !v)}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
+          </button>
+          <select className={showFilters ? "show" : ""} value={sev} aria-label="Severity" onChange={(e) => setSev(e.target.value)}>
             <option value="all">All severity</option><option value="severe">Severe</option>
             <option value="moderate">Moderate</option><option value="clean">Clean</option><option value="unrated">Awaiting review</option>
           </select>
-          <select value={status} aria-label="Status" onChange={(e) => setStatus(e.target.value)}>
+          <select className={showFilters ? "show" : ""} value={status} aria-label="Status" onChange={(e) => setStatus(e.target.value)}>
             <option value="all">All status</option><option value="open">Open</option><option value="cleaned">Cleaned</option>
           </select>
         </div>
+        <div className="subbar">
+          {stats && <div className="pill"><b className="red">{stats.open_spots}</b> Active <i /> <b>{stats.total_spots}</b> Reports <i /> <b>{stats.verified_cleanups}</b> Verified</div>}
+          <div className="seg" role="tablist" aria-label="View">
+            <button role="tab" aria-selected={view === "map"} className={view === "map" ? "on" : ""} onClick={() => setView("map")}>Map</button>
+            <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>List</button>
+          </div>
+        </div>
+        </div>
         <div ref={el} className="map" aria-label="Map of waste spots in Pune" style={{ visibility: view === "map" ? "visible" : "hidden" }} />
-        {view === "map" && stats && (
-          <div className="pill"><b className="red">{stats.open_spots}</b> Active <i /> <b>{stats.total_spots}</b> Reports <i /> <b>{stats.verified_cleanups}</b> Verified</div>
-        )}
         {problems.length > 0 && (
           <p className="banner" role="alert">Could not load: {problems.join(", ")}. Open http://localhost:8000/api/v1/public/spots to see the error.</p>
         )}
@@ -419,6 +419,7 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
             )}
             <button className="locate" onClick={locate} aria-label="Find my location" title="Find my location">◎</button>
             {note && <div className="note" role="status">{note}</div>}
+            <PhoneReport />
           </>
         )}
 
@@ -445,7 +446,6 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
           const wardRec = full.ward ? wards.find((w) => w.name === full.ward) : undefined;
           const sevText = st === "cleaned" ? "Cleaned" : st === "unrated" ? "Awaiting review" : SEV_LABEL[st] ?? st;
           const link = shareUrl(full.id);
-          const letter = complaintLetter(full, days, link);
           const tweet = `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Garbage spot ${full.id}${full.ward ? ` in ${full.ward}` : ""}, Pune, has been open for ${days} days.`)}&url=${encodeURIComponent(link)}`;
           return (
             <section className="sheet" aria-live="polite">
@@ -476,17 +476,7 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
                 </div>
                 {isOpen && (
                   <div className="callout">
-                    <span className="big">{days} days open</span>
-                    <p>Tell PMC, then post it publicly so the civic body and your neighbours see it.</p>
-                    <div className="callbtns two">
-                      <a className="xbtn x" href={tweet} target="_blank" rel="noreferrer">Post on X</a>
-                      <a className="xbtn" href={`${PMC_CONTACT.whatsappLink}?text=${encodeURIComponent(escalationText(full, days, link))}`} target="_blank" rel="noreferrer">Escalate</a>
-                    </div>
-                    <p className="helpline">Or call the PMC helpline <a href={`tel:${PMC_CONTACT.tollFreeTel}`}>{PMC_CONTACT.tollFree}</a></p>
-                    <a className="letter" href={`mailto:?subject=${encodeURIComponent(letter.subject)}&body=${encodeURIComponent(letter.body)}`}>
-                      <b>Write a formal complaint letter</b>
-                      <span>Opens your email with the letter filled in. Add the PMC addresses and send.</span>
-                    </a>
+                    <Escalation spot={full} days={days} link={link} tweet={tweet} escalate={escalationText(full, days, link)} />
                   </div>
                 )}
                 {full.status === "disputed" && <p className="disputed" role="status">{full.not_garbage_count ?? 0} people say this is not garbage. A reviewer will check it.</p>}
@@ -514,7 +504,6 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
         })()}
       </main>
 
-      <a className="report" href="#/report">Report a waste spot</a>
     </div>
   );
 }

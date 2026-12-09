@@ -75,3 +75,17 @@
 .sfoot.reasons { display:grid; gap:8px; }
 .sfoot.reasons .meta { margin:0; }
 .sfoot.reasons .linkish { border:0; background:none; font:inherit; text-decoration:underline; cursor:pointer; padding:6px; }
+.ladder ol { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:10px; }
+.ladder li { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+.ladder li.now { border-color:var(--red); box-shadow:0 0 0 1px var(--red) inset; }
+.ladder li.did { background:#F1F8F3; }
+.ladder li.locked { opacity:.65; }
+.ladder .lhead { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; }
+.ladder .lhead em { font-style:normal; font-size:12px; font-weight:700; color:var(--red); }
+.ladder .lhead small { font-size:12px; opacity:.8; }
+.ladder .lbody { white-space:pre-wrap; font:13px/1.45 inherit; background:#F7F7F5; border-radius:8px; padding:10px; max-height:260px; overflow:auto; }
+.ladder .linkish { border:0; background:none; font:inherit; text-decoration:underline; cursor:pointer; padding:6px 0; }
+.ladder button.xbtn { border:1px solid var(--line); background:#fff; color:#111; font:inherit; font-weight:700; cursor:pointer; }
+.ladder .didit { display:flex; gap:8px; align-items:center; margin-top:8px; font-size:14px; }
+.ladder > .xbtn.x { margin-top:12px; }
+.ladder .callbtns .xbtn { margin-top:0; }

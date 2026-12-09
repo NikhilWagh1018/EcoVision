@@ -1,0 +1,102 @@
+/* App shell: icon rail on computers and tablets, tab bar on phones. Loaded after the page styles so it can adjust them. */
+:root { --rail:72px; --tab:60px; --tint:#E3F0F1; }
+.shell { display:flex; height:100vh; height:100dvh; background:var(--paper); }
+.shellmain { flex:1; min-width:0; height:100%; position:relative; }
+.shellmain > .app, .shellmain > .wp { height:100%; }
+
+/* ---- navigation ---- */
+.nav { flex:none; display:flex; background:#fff; z-index:30; }
+.nav ul { list-style:none; margin:0; padding:0; display:flex; }
+.nav a { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:var(--muted); text-decoration:none; font-size:.68rem; font-weight:700; border-radius:14px; white-space:nowrap; line-height:1.1; }
+.nav a:hover { color:var(--brand); }
+.nav a.on { color:var(--brand); background:var(--tint); }
+.nav a.nav-logo { display:none; }
+
+/* phones and small tablets: tab bar along the bottom */
+@media (max-width:899px) {
+  .shell { flex-direction:column; }
+  .shellmain { order:1; }
+  .nav { order:2; height:calc(var(--tab) + env(safe-area-inset-bottom)); padding:0 6px env(safe-area-inset-bottom); border-top:1px solid var(--line); }
+  .nav ul { flex:1; justify-content:space-around; gap:2px; }
+  .nav li { flex:1; display:flex; }
+  .nav a { flex:1; min-height:48px; margin:6px 0; }
+  .nav li.cta a { background:var(--ink); color:#fff; margin:6px 4px; }
+  .nav li.cta a.on { background:var(--ink); color:#fff; }
+  .shell .bar { padding:6px 12px; }
+  .shell .bar .navlink { display:none; }
+  .shell .bar h1 { font-size:1.1rem; }
+  .wp-body { padding-bottom:24px; }
+}
+/* computers and tablets: rail down the left */
+@media (min-width:900px) {
+  .nav { width:var(--rail); flex-direction:column; align-items:center; padding:12px 0; border-right:1px solid var(--line); gap:14px; }
+  .nav a.nav-logo { display:flex; flex-direction:row; width:44px; height:44px; border-radius:12px; background:var(--brand); color:#fff; font-weight:800; font-size:1.05rem; letter-spacing:-.02em; }
+  .nav a.nav-logo:hover { color:#fff; opacity:.92; }
+  .nav-logo b { color:#9ADBD2; }
+  .nav ul { flex:1; flex-direction:column; gap:6px; width:100%; align-items:center; }
+  .nav a { width:60px; height:56px; }
+  .nav li.cta { margin-top:auto; }
+  .nav li.cta a { background:var(--ink); color:#fff; }
+  .nav li.cta a:hover { color:#fff; opacity:.9; }
+  .shell .bar { display:none; }
+  .shell .wp > .bar { display:none; }
+}
+
+/* ---- map page ---- */
+.topstack { position:absolute; z-index:4; top:10px; left:10px; width:min(560px,calc(100% - 20px)); display:grid; gap:8px; pointer-events:none; }
+.topstack > * { pointer-events:auto; }
+.topstack .floatbar { position:static; display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
+.topstack .floatbar .search { flex:1 1 0; min-width:0; }
+.topstack .floatbar input { font-size:16px; }
+.filterbtn { flex:none; width:44px; min-height:44px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); display:grid; place-items:center; box-shadow:0 2px 8px rgba(0,0,0,.12); cursor:pointer; }
+.filterbtn.on { background:var(--ink); color:#fff; }
+.topstack .floatbar select { display:none; flex:1 1 40%; }
+.topstack .floatbar select.show { display:block; }
+.subbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.stage .subbar .pill { position:static; transform:none; }
+.subbar .seg { background:#fff; border-radius:999px; box-shadow:0 2px 8px rgba(0,0,0,.12); }
+.subbar .seg button { min-height:34px; padding:0 14px; }
+.stage .list { padding-top:118px; }
+.stage.filtersOpen .list { padding-top:172px; }
+
+.phonereport { display:none; position:absolute; right:16px; bottom:16px; z-index:6; flex-direction:column; align-items:flex-end; gap:10px; }
+.fab { display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:0 20px; border:0; border-radius:999px; background:var(--ink); color:#fff; font:inherit; font-weight:700; cursor:pointer; box-shadow:0 4px 16px rgba(0,0,0,.3); }
+.qrcard { position:relative; width:260px; background:var(--ink); color:#fff; border-radius:16px; padding:16px; text-align:center; box-shadow:0 8px 28px rgba(0,0,0,.35); }
+.qrcard h3 { margin:0 0 6px; font-size:1rem; } .qrcard p { margin:0 0 12px; font-size:.78rem; opacity:.85; }
+.qrcard img { background:#fff; border-radius:12px; padding:6px; display:block; margin:0 auto; }
+.qrwait { width:160px; height:160px; margin:0 auto; border-radius:12px; background:rgba(255,255,255,.15); }
+.qrclose { position:absolute; top:8px; right:8px; width:32px; height:32px; border:0; border-radius:50%; background:none; color:#fff; font-size:1rem; cursor:pointer; }
+
+/* phones and small tablets: spot details slide up as a sheet; zoom buttons are not needed, people pinch */
+@media (max-width:899px) {
+  .app .sheet { left:0; right:0; bottom:0; top:auto; width:min(640px,100%); margin:0 auto; max-height:min(78%,calc(100% - 132px)); border:0; border-radius:18px 18px 0 0; box-shadow:0 -6px 24px rgba(0,0,0,.22); }
+  .app .sheet::before { content:""; display:block; flex:none; width:40px; height:4px; border-radius:2px; background:var(--line); margin:8px auto 0; }
+  .stage.hasPanel .locate, .stage.hasPanel .card, .stage.hasPanel .note { display:none; }
+  .locate { bottom:16px; }
+  .maplibregl-ctrl-group { display:none; }
+  .stage .pill { font-size:.78rem; padding:5px 12px; gap:6px; }
+}
+@media (min-width:900px) {
+  .topstack { width:min(600px,calc(100% - 20px)); }
+  .stage.hasPanel .topstack { left:372px; width:min(600px,calc(100% - 392px)); }
+  .stage.hasPanel .subbar, .stage.hasPanel .card { left:auto; }
+  .filterbtn { display:none; }
+  .topstack .floatbar select { display:block; flex:0 0 auto; }
+  .phonereport { display:flex; }
+  .stage .floatbar { right:auto; }
+  .locate { bottom:196px; }
+  .maplibregl-ctrl-bottom-right { bottom:72px; }
+}
+@media (min-width:900px) and (max-width:1099px) { .legend { display:none; } }
+@media (min-width:1100px) { .legend { top:12px; right:12px; } }
+@media (hover:none) and (min-width:900px) { .phonereport { display:none; } }
+
+/* ---- spot panel polish ---- */
+.hero img, .hero .photo-missing { aspect-ratio:16/10; max-height:42dvh; }
+.hero .photo-missing { aspect-ratio:auto; min-height:84px; max-height:none; padding:16px; text-align:center; }
+.sfoot.two { grid-template-columns:auto 1fr; }
+.sfoot .notg { padding:0 18px; white-space:nowrap; }
+.sfoot { padding-bottom:max(12px, env(safe-area-inset-bottom)); }
+.sheet .facts b { overflow-wrap:anywhere; }
+@media (max-width:899px) { .hero img, .hero .photo-missing { max-height:30dvh; } .hero .photo-missing { max-height:none; } }
+@media (max-width:1099px) { .legend { display:none; } }

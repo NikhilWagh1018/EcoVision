@@ -4,6 +4,8 @@ import Field from "./field/Field";
 import { WardPage, WardsPage } from "./WardPages";
 import AnalyticsPage from "./AnalyticsPage";
 import ModeratorPage from "./ModeratorPage";
+import Nav from "./Nav";
+import "./shell.css";
 import { KnowListPage, KnowPage } from "./KnowYourWard";
 import "./field/field.css";
 
@@ -28,6 +30,8 @@ export default function App() {
 
   const goMap = (note?: string) => { setFlash(note ?? null); location.hash = "/"; };
 
+  const shell = (page: JSX.Element) => <div className="shell"><Nav route={route} /><div className="shellmain">{page}</div></div>;
+
   if (route === "report") return <Field key="report" start="report" onExit={goMap} />;
   if (route === "field") return <Field key="field" start="spots" onExit={goMap} />;
   const cleanup = route.match(/^cleanup\/(\d+)$/);
@@ -35,14 +39,14 @@ export default function App() {
     const id = Number(cleanup[1]);
     return <Field key={route} start="cleanup" spotId={id} onExit={(n) => { setFlash(n ?? null); location.hash = `/spot/${id}`; }} />;
   }
-  if (route === "wards") return <WardsPage />;
-  if (route === "insights") return <AnalyticsPage />;
+  if (route === "wards") return shell(<WardsPage />);
+  if (route === "insights") return shell(<AnalyticsPage />);
   if (route === "moderate") return <ModeratorPage />;
-  if (route === "know") return <KnowListPage />;
+  if (route === "know") return shell(<KnowListPage />);
   const know = route.match(/^know\/(\d+)$/);
-  if (know) return <KnowPage key={route} n={Number(know[1])} />;
+  if (know) return shell(<KnowPage key={route} n={Number(know[1])} />);
   const ward = route.match(/^ward\/(\d+)$/);
-  if (ward) return <WardPage key={route} id={Number(ward[1])} />;
+  if (ward) return shell(<WardPage key={route} id={Number(ward[1])} />);
   const spot = route.match(/^spot\/(\d+)$/);
-  return <MapPage key={route} flash={flash} focusSpot={spot ? Number(spot[1]) : undefined} />;
+  return shell(<MapPage key={route} flash={flash} focusSpot={spot ? Number(spot[1]) : undefined} />);
 }
