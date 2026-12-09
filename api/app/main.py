@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
-from .routers import analytics, public, reports, share, spots
+from .routers import analytics, insights, public, reports, share, spots
 from .storage import restore_photo
 
 app = FastAPI(title="EcoVision AI API", version="0.1.0")
@@ -17,6 +17,7 @@ os.makedirs(settings.storage_dir, exist_ok=True)
 app.include_router(reports.router)
 app.include_router(spots.router)
 app.include_router(public.router)
+app.include_router(insights.router)
 app.include_router(analytics.router)
 app.include_router(share.router)
 

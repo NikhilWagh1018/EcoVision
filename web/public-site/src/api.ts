@@ -27,7 +27,7 @@ export const fetchPhotos = (id: number) =>
 // "I saw this too" / "Not garbage?": one vote per device. The browser makes a random id for itself and
 // keeps it; the server stores only a hash of it, so no account, phone number or name is involved.
 let memoryId = "";
-const deviceId = () => {
+export const deviceId = () => {
   try {
     let d = localStorage.getItem("ev.device");
     if (!d) { d = crypto.randomUUID().replace(/-/g, ""); localStorage.setItem("ev.device", d); }
@@ -47,3 +47,20 @@ export const sendSignal = async (id: number, kind: "seen" | "not-garbage"): Prom
 const KEY = "ev.signals";
 export const signalsDone = (): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]"); } catch { return []; } };
 export const rememberSignal = (k: string) => { try { localStorage.setItem(KEY, JSON.stringify([...new Set([...signalsDone(), k])])); } catch { /* private window */ } };
+
+export interface Analytics {
+  totals: { total: number; open: number; cleared: number; avg_days_open: string | null; avg_days_to_clear: string | null; oldest_open_days: number | null };
+  period_compare: { new_30: number; new_prev_30: number; cleared_30: number; cleared_prev_30: number };
+  weekly: { week: string; reported: number; cleared: number }[];
+  ageing: { under_week: number; one_to_four_weeks: number; one_to_three_months: number; over_three_months: number };
+  worst_wards: { id: number; name: string; open: number; cleared: number; avg_days_open: string | null }[];
+  cleanest_wards: { id: number; name: string; open: number; cleared: number; cleared_pct: string | null }[];
+  stale_backlog: { id: number; ward: string | null; days_open: number }[];
+  repeat_hotspots: { id: number; ward: string | null; times_reported: number; days_since_first: number }[];
+  fastest_fixes: { id: number; ward: string | null; days_to_clear: string }[];
+  types: { waste_type: { key: string; n: number }[]; complaint_type: { key: string; n: number }[] };
+  city_streak_days: number;
+  latest_report_at: string | null;
+}
+export const fetchAnalytics = () => get<Analytics>("/api/v1/public/analytics");
+export const exportUrl = (name: "wards" | "spots") => `${API}/api/v1/public/export/${name}.csv`;

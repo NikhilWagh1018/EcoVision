@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import MapPage from "./MapPage";
 import Field from "./field/Field";
 import { WardPage, WardsPage } from "./WardPages";
+import AnalyticsPage from "./AnalyticsPage";
 import { KnowListPage, KnowPage } from "./KnowYourWard";
 import "./field/field.css";
 
@@ -10,6 +11,7 @@ import "./field/field.css";
 //   #/report      report a spot           #/wards     ward leaderboard
 //   #/field       field-worker list       #/ward/12   one ward
 //   #/cleanup/12  record a cleanup for spot 12
+//   #/insights    analytics and open data
 //   #/know        know your ward (41 prabhags)   #/know/12  one prabhag
 const routeOf = () => location.hash.replace(/^#\/?/, "").split("?")[0];
 
@@ -33,6 +35,7 @@ export default function App() {
     return <Field key={route} start="cleanup" spotId={id} onExit={(n) => { setFlash(n ?? null); location.hash = `/spot/${id}`; }} />;
   }
   if (route === "wards") return <WardsPage />;
+  if (route === "insights") return <AnalyticsPage />;
   if (route === "know") return <KnowListPage />;
   const know = route.match(/^know\/(\d+)$/);
   if (know) return <KnowPage key={route} n={Number(know[1])} />;

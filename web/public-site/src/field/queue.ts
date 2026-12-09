@@ -1,5 +1,5 @@
 import { del, get, set } from "idb-keyval";
-import { Capture, postCleanup, postReport } from "./api";
+import { Capture, Refused, postCleanup, postReport } from "./api";
 
 // Offline queue: captures are stored on the phone and uploaded when the network returns.
 export interface QueuedItem {
@@ -29,8 +29,9 @@ export async function flushQueue(): Promise<number> {
       if (item.kind === "report") await postReport(item.capture);
       else await postCleanup(item.spotId!, item.capture);
       sent++;
-    } catch {
-      remaining.push(item);
+    } catch (e) {
+      if (!(e instanceof Refused)) remaining.push(item); // refused (outside the city, daily limit): sending it again cannot succeed
+
     }
   }
   if (remaining.length) await set(KEY, remaining);

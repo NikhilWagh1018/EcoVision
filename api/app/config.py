@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     verify_phash_own_spot_min_distance: int = 2
     verify_min_orb_inliers: int = 15
     confidence_threshold: float = 0.60
+    # Reports one phone can send per day (stops one person flooding the map). 0 switches the limit off.
+    daily_report_limit: int = 5
     clean_coverage_pct: float = 5
     # Deployed website addresses allowed to call the API, comma-separated (no trailing slash).
     # Example: https://ecovision-map.pages.dev,https://ecovision-field.pages.dev

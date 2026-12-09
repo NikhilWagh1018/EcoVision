@@ -32,3 +32,20 @@
 .wp-spots i { width:14px; height:14px; border-radius:50%; flex:none; }
 .wp-spots small { display:block; color:var(--muted); }
 @media (max-width:480px) { .wp-head, .wp-row { grid-template-columns:28px 1fr 44px 56px 46px; padding:8px; } .sharebtn { right:76px; } }
+
+/* Insights page */
+.an-stats { grid-template-columns:repeat(2,1fr); } @media (min-width:560px) { .an-stats { grid-template-columns:repeat(3,1fr); } }
+.an-compare { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.an-compare > div { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; display:grid; gap:2px; }
+.an-compare b { font-size:1.5rem; } .an-compare small { color:var(--muted); } .an-compare small.up { color:#1E7B4A; } .an-compare small.down { color:var(--red); }
+.an-bars { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.an-bars li { display:grid; grid-template-columns:minmax(120px,40%) 1fr 36px; gap:8px; align-items:center; font-size:.9rem; }
+.an-bars a, .an-bars span { color:var(--ink); text-decoration:none; overflow-wrap:anywhere; } .an-bars a:hover { color:var(--brand); }
+.an-bars i { display:block; height:10px; min-width:2px; border-radius:5px; background:var(--brand); } .an-bars b { text-align:right; }
+.an-dl { display:flex; flex-wrap:wrap; gap:10px; }
+.sharebtn-lite { border:1px solid var(--line); background:#fff; color:var(--brand); font-weight:700; border-radius:8px; padding:10px 14px; min-height:44px; display:inline-flex; align-items:center; text-decoration:none; }
+.an-weekly { display:grid; grid-template-columns:repeat(12,1fr); gap:6px; height:120px; align-items:end; background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px; }
+.an-weekly > div { display:flex; align-items:flex-end; gap:2px; height:100%; }
+.an-weekly i { flex:1; min-height:2px; border-radius:3px 3px 0 0; } .rep { background:#D98A00; } .clr { background:#2E8B57; }
+.key { display:inline-block; width:10px; height:10px; border-radius:2px; vertical-align:middle; margin-left:6px; }
+@media (max-width:520px) { .bar { flex-wrap:wrap; gap:4px; } .barright { flex-wrap:wrap; gap:2px; } .navlink { padding:6px 8px; } }

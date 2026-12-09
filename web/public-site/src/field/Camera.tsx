@@ -9,6 +9,19 @@ interface Props {
   onCancel: () => void;
 }
 
+/** Average brightness of a 32x32 copy of the frame, 0 to 255. Under 35 is a lens cap, a pocket or night with no light. */
+function isDark(v: HTMLVideoElement): boolean {
+  const c = document.createElement("canvas");
+  c.width = c.height = 32;
+  const ctx = c.getContext("2d");
+  if (!ctx) return false;
+  ctx.drawImage(v, 0, 0, 32, 32);
+  const d = ctx.getImageData(0, 0, 32, 32).data;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+  return sum / (d.length / 4) < 35;
+}
+
 export default function Camera({ title, ghostUrl, onCapture, onCancel }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const fix = useRef<GeolocationPosition | null>(null);
@@ -16,6 +29,7 @@ export default function Camera({ title, ghostUrl, onCapture, onCancel }: Props) 
   const [camError, setCamError] = useState<string | null>(null);
   const [ghostOpacity, setGhostOpacity] = useState(0.35);
   const [ghostOn, setGhostOn] = useState(true);
+  const [warn, setWarn] = useState<string | null>(null);
 
   useEffect(() => {
     let stream: MediaStream | undefined;
@@ -24,6 +38,9 @@ export default function Camera({ title, ghostUrl, onCapture, onCancel }: Props) 
       .then((s) => {
         stream = s;
         if (video.current) video.current.srcObject = s;
+        // Lock zoom at 1x where the phone allows it, so photos taken on different days frame the spot the same way.
+        const track = s.getVideoTracks()[0];
+        if (track && "zoom" in (track.getCapabilities?.() ?? {})) track.applyConstraints({ advanced: [{ zoom: 1 } as MediaTrackConstraintSet] }).catch(() => {});
       })
       .catch(() => setCamError("Camera is blocked. Allow camera access in your browser settings, then reopen this screen."));
     const watch = navigator.geolocation.watchPosition(
@@ -40,7 +57,9 @@ export default function Camera({ title, ghostUrl, onCapture, onCancel }: Props) 
     };
   }, []);
 
-  const ready = gpsAccuracy !== null && !camError;
+  // Over 100 m the phone only has an approximate fix (cell tower or wifi). The ward and the spot merge would be wrong.
+  const vague = gpsAccuracy !== null && gpsAccuracy > 100;
+  const ready = gpsAccuracy !== null && !vague && !camError;
 
   function shoot() {
     const v = video.current, pos = fix.current;
@@ -50,6 +69,8 @@ export default function Camera({ title, ghostUrl, onCapture, onCancel }: Props) 
     canvas.width = Math.round(v.videoWidth * scale);
     canvas.height = Math.round(v.videoHeight * scale);
     canvas.getContext("2d")!.drawImage(v, 0, 0, canvas.width, canvas.height);
+    if (isDark(v)) { setWarn("The photo is too dark to judge. Move to better light and try again."); return; }
+    setWarn(null);
     canvas.toBlob(
       (blob) =>
         blob &&
@@ -72,16 +93,18 @@ export default function Camera({ title, ghostUrl, onCapture, onCancel }: Props) 
       <div className="camera-top">
         <button className="chip" onClick={onCancel}>Back</button>
         <strong>{title}</strong>
-        <span className={`chip ${gpsAccuracy !== null && gpsAccuracy <= 20 ? "ok" : "warn"}`}>
-          {gpsAccuracy === null ? "Finding location" : `GPS ±${gpsAccuracy} m`}
+        <span role="status" className={`chip ${gpsAccuracy !== null && gpsAccuracy <= 20 ? "ok" : "warn"}`}>
+          {gpsAccuracy === null ? "Finding location" : vague ? `Location ±${gpsAccuracy} m` : `Location locked ±${gpsAccuracy} m`}
         </span>
       </div>
       {camError && <p className="camera-error">{camError}</p>}
+      {vague && <p className="camera-error">Your phone only has an approximate location. Turn on precise location in settings, then wait a few seconds.</p>}
+      {warn && <p className="camera-error" role="alert">{warn}</p>}
       <div className="camera-bottom">
         <p className="hint">
           {ghostUrl
             ? "Line up the faint outline with the same spot, then take the photo."
-            : "Stand 3 to 4 metres from the spot and keep the whole pile in view."}
+            : "Stand 3 to 4 metres from the spot, stay still and don't zoom. Keep the whole pile in view."}
         </p>
         {ghostUrl && (
           <div className="ghost-controls">

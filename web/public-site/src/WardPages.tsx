@@ -18,6 +18,7 @@ export function Top() {
       <div className="barright">
         <a className="navlink" href="#/know">Your ward</a>
         <a className="navlink" href="#/wards">Wards</a>
+        <a className="navlink" href="#/insights">Insights</a>
         <a className="navlink on" href="#/">Map</a>
       </div>
     </header>

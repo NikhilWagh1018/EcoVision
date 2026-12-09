@@ -358,6 +358,7 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
         <div className="barright">
         <a className="navlink" href="#/know">Your ward</a>
         <a className="navlink" href="#/wards">Wards</a>
+        <a className="navlink" href="#/insights">Insights</a>
         <div className="seg" role="tablist" aria-label="View">
           <button role="tab" aria-selected={view === "map"} className={view === "map" ? "on" : ""} onClick={() => setView("map")}>Map</button>
           <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>List</button>
