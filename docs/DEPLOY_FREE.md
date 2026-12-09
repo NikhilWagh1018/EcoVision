@@ -13,3 +13,12 @@
 
 Limits: free Render sleeps after 15 min idle (open the site 5 min before presenting); photos are lost on restart;
 no login yet, so do not share the link widely.
+
+## Photos that survive restarts (Supabase Storage, free, no card)
+
+1. Create a free project at supabase.com. In **Storage**, create a **public** bucket named `garbage-photos`.
+2. In Neon's SQL Editor run `db/migrations/004_public_photos.sql`.
+3. On Render set: `SUPABASE_URL` (the project URL, `https://<ref>.supabase.co`), `SUPABASE_SERVICE_KEY` (Project Settings > API Keys > secret key; never put it in the website), and `PUBLIC_SITE_URL` (your Cloudflare site address, no trailing slash).
+4. Share links are `https://<render-url>/share/<spot id>`: they show the photo in WhatsApp and X previews, then open the map on that spot.
+
+Without the `SUPABASE_*` values the app still works: photos are kept in Neon and served by the API.

@@ -2,7 +2,7 @@ export interface Rep { name: string; role: "MP" | "MLA" | "corporator"; constitu
 export interface PublicSpot {
   id: number; lat: number; lon: number; status: "open" | "cleaned" | "disputed";
   first_reported_at: string; ward: string | null; severity: string | null; representatives: Rep[];
-  seen_count?: number; not_garbage_count?: number;
+  seen_count?: number; not_garbage_count?: number; waste_tags?: string[] | null;
 }
 export interface Stats { open_spots: number; cleaned_spots: number; total_spots: number; verified_cleanups: number }
 export interface SpotPhoto { id: number; kind: "before" | "after"; photo_url: string; captured_at: string }
@@ -16,11 +16,13 @@ const get = async <T,>(url: string): Promise<T> => {
   if (!r.ok) throw new Error(String(r.status));
   return r.json() as Promise<T>;
 };
+// Link people share. Served by the API so WhatsApp and X can show the photo; it then opens the map on that spot.
+export const shareUrl = (id: number) => API ? `${API}/share/${id}` : `${location.origin}${location.pathname}#/spot/${id}`;
 export const fetchSpots = () => get<PublicSpot[]>("/api/v1/public/spots");
 export const fetchStats = () => get<Stats>("/api/v1/public/stats");
 export const fetchWards = () => get<WardCount[]>("/api/v1/public/wards");
 export const fetchPhotos = (id: number) =>
-  get<{ reports: SpotPhoto[] }>(`/api/v1/spots/${id}`).then((d) => d.reports.map((r) => ({ ...r, photo_url: `${API}${r.photo_url}` })));
+  get<{ reports: SpotPhoto[] }>(`/api/v1/spots/${id}`).then((d) => d.reports.map((r) => ({ ...r, photo_url: /^https?:\/\//.test(r.photo_url) ? r.photo_url : `${API}${r.photo_url}` })));
 
 // "I saw this too" / "Not garbage?": one vote per device. The browser makes a random id for itself and
 // keeps it; the server stores only a hash of it, so no account, phone number or name is involved.

@@ -9,7 +9,7 @@ from ..config import settings
 from ..db import get_db
 from ..services import inference
 from ..services.verification import compute_phash, run_checks
-from ..storage import restore_photo, save_upload
+from ..storage import public_urls, restore_photo, save_upload
 from .reports import DEV_USER_ID, audit, store_prediction
 
 router = APIRouter(prefix="/api/v1", tags=["spots"])
@@ -48,11 +48,13 @@ def get_spot(spot_id: int, db: Session = Depends(get_db)):
         """SELECT r.id, r.kind, r.photo_path, r.captured_at, p.severity, p.coverage_pct
            FROM reports r LEFT JOIN predictions p ON p.report_id = r.id
            WHERE r.spot_id=:i ORDER BY r.captured_at"""), {"i": spot_id}).mappings().all()
+    hosted = public_urls(db, [r["photo_path"] for r in reports])
     out = []
     for r in reports:
         d = dict(r)
-        rel = os.path.relpath(d.pop("photo_path"), settings.storage_dir)
-        d["photo_url"] = "/media/" + rel.replace(os.sep, "/")
+        path = d.pop("photo_path")
+        rel = os.path.relpath(path, settings.storage_dir)
+        d["photo_url"] = hosted.get(path) or "/media/" + rel.replace(os.sep, "/")
         out.append(d)
     return {**spot, "reports": out}
 

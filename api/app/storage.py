@@ -4,6 +4,8 @@ import mimetypes
 import os
 import uuid
 
+import httpx
+
 from fastapi import UploadFile
 from PIL import Image, ImageOps
 from sqlalchemy import text
@@ -50,6 +52,45 @@ def save_upload(file: UploadFile, subdir: str) -> str:
     return path
 
 
+def supabase_enabled() -> bool:
+    return bool(settings.supabase_url and settings.supabase_service_key)
+
+
+def upload_public(path: str, data: bytes, ctype: str) -> str | None:
+    """Put a photo in the public Supabase bucket and return its public URL (None if not configured or it failed)."""
+    if not supabase_enabled():
+        return None
+    base = settings.supabase_url.rstrip("/")
+    key = settings.supabase_service_key
+    rel = os.path.relpath(path, settings.storage_dir).replace(os.sep, "/")  # e.g. reports/<id>.jpg
+    if ctype == "image/jpeg" and not rel.lower().endswith((".jpg", ".jpeg")):
+        rel = os.path.splitext(rel)[0] + ".jpg"
+    headers = {"apikey": key, "Content-Type": ctype, "x-upsert": "true", "Cache-Control": "max-age=31536000"}
+    if key.startswith("eyJ"):  # legacy JWT keys also go in Authorization; new sb_secret_ keys must not
+        headers["Authorization"] = f"Bearer {key}"
+    try:
+        r = httpx.post(f"{base}/storage/v1/object/{settings.supabase_bucket}/{rel}", content=data, headers=headers, timeout=20)
+        r.raise_for_status()
+    except Exception as e:  # noqa: BLE001 - the photo is still safe on disk and in the database
+        log.warning("supabase upload failed for %s: %s", rel, e)
+        return None
+    return f"{base}/storage/v1/object/public/{settings.supabase_bucket}/{rel}"
+
+
+def public_urls(db, paths: list[str]) -> dict[str, str]:
+    """Map photo paths to their public URLs, for the ones that have one. Empty if migration 004 is not applied."""
+    real = {p: os.path.realpath(p) for p in paths}
+    try:
+        rows = db.execute(text("SELECT path, public_url FROM photos WHERE path = ANY(:ps) AND public_url IS NOT NULL"),
+                          {"ps": list(real.values())}).all()
+    except Exception as e:  # noqa: BLE001
+        db.rollback()
+        log.info("public photo urls unavailable: %s", e)
+        return {}
+    by_real = {r[0]: r[1] for r in rows}
+    return {p: by_real[rp] for p, rp in real.items() if rp in by_real}
+
+
 def backup_photo(path: str, data: bytes) -> None:
     from .db import SessionLocal  # local import: db.py reads settings at import time
 
@@ -63,6 +104,21 @@ def backup_photo(path: str, data: bytes) -> None:
     except Exception as e:  # noqa: BLE001 - never fail an upload because the backup failed
         db.rollback()
         log.warning("photo backup skipped for %s: %s", path, e)
+        data = None
+    finally:
+        db.close()
+    if data is None:
+        return
+    url = upload_public(path, data, ctype)
+    if not url:
+        return
+    db = SessionLocal()
+    try:
+        db.execute(text("UPDATE photos SET public_url = :u WHERE path = :p"), {"u": url, "p": os.path.realpath(path)})
+        db.commit()
+    except Exception as e:  # noqa: BLE001 - column missing until migration 004 is run
+        db.rollback()
+        log.warning("could not record public url for %s: %s", path, e)
     finally:
         db.close()
 

@@ -19,6 +19,13 @@ class Settings(BaseSettings):
     cors_origins: str = ""
     # Optional regex for preview URLs, e.g. https://.*\.pages\.dev
     cors_origin_regex: str = ""
+    # Public photo hosting on Supabase Storage (free tier, no card). Leave empty to keep photos in the database only.
+    # SUPABASE_URL=https://<project>.supabase.co  SUPABASE_SERVICE_KEY=<secret key>  (the bucket must be public)
+    supabase_url: str = ""
+    supabase_service_key: str = ""
+    supabase_bucket: str = "garbage-photos"
+    # Address of the deployed website, used by the shareable /share/<spot> link to send people to the map.
+    public_site_url: str = ""
 
     @field_validator("database_url")
     @classmethod

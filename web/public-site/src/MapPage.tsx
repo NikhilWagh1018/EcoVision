@@ -2,8 +2,11 @@ import { SpotAccountability } from "./KnowYourWard";
 import maplibregl, { GeoJSONSource, Map, Marker } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./layout.css";
-import { PublicSpot, SpotPhoto, Stats, WardCount, fetchPhotos, fetchSpots, fetchStats, fetchWards, rememberSignal, sendSignal, signalsDone } from "./api";
+import { PublicSpot, SpotPhoto, Stats, WardCount, fetchPhotos, fetchSpots, fetchStats, fetchWards, rememberSignal, sendSignal, shareUrl, signalsDone } from "./api";
+import { complaintLetter, escalationText } from "./letter";
 import { PMC_CONTACT } from "./data/pmc2026";
+
+const WASTE_LABEL: Record<string, string> = { bagged: "Bagged waste", loose: "Loose waste", burnt: "Burnt waste", mixed: "Mixed waste", near_drain: "Near a drain" };
 
 /** Photo that shows a plain placeholder instead of a broken-image icon when the file is missing. */
 function SpotImg({ src, alt }: { src: string; alt: string }) {
@@ -317,7 +320,7 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
   }, [focusSpot, ready, spots]);
 
   const share = async (id: number) => {
-    const url = `${location.origin}${location.pathname}#/spot/${id}`;
+    const url = shareUrl(id);
     try {
       if (navigator.share) await navigator.share({ title: `EcoVision Pune: spot ${id}`, url });
       else { await navigator.clipboard.writeText(url); setNote("Link copied"); }
@@ -439,7 +442,8 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
           const days = Math.max(0, Math.floor((Date.now() - new Date(full.first_reported_at).getTime()) / 86400000));
           const wardRec = full.ward ? wards.find((w) => w.name === full.ward) : undefined;
           const sevText = st === "cleaned" ? "Cleaned" : st === "unrated" ? "Awaiting review" : SEV_LABEL[st] ?? st;
-          const link = `${location.origin}${location.pathname}#/spot/${full.id}`;
+          const link = shareUrl(full.id);
+          const letter = complaintLetter(full, days, link);
           const tweet = `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Garbage spot ${full.id}${full.ward ? ` in ${full.ward}` : ""}, Pune, has been open for ${days} days.`)}&url=${encodeURIComponent(link)}`;
           return (
             <section className="sheet" aria-live="polite">
@@ -451,36 +455,39 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
                 </span>
               </div>
               <div className="sbody">
-                <div className="photos">
-                  {before && <figure><SpotImg src={before.photo_url} alt="Spot before cleanup" /><figcaption>Reported</figcaption></figure>}
-                  {after && <figure><SpotImg src={after.photo_url} alt="Spot after cleanup" /><figcaption>After cleanup</figcaption></figure>}
-                  {!before && !after && <p className="muted">No photo to show yet.</p>}
+                <div className="hero">
+                  {before ? <SpotImg src={before.photo_url} alt="Spot before cleanup" /> : <div className="photo-missing">No photo to show yet</div>}
+                  {isOpen && (
+                    <button className="seebtn on-photo" disabled={done.includes(`seen:${full.id}`)} onClick={() => signal(full.id, "seen")}>
+                      {done.includes(`seen:${full.id}`) ? "You saw this too" : "I saw this too"}
+                    </button>
+                  )}
                 </div>
+                <p className="anon">All reports are anonymous</p>
+                {after && <figure className="afterfig"><SpotImg src={after.photo_url} alt="Spot after cleanup" /><figcaption>After cleanup</figcaption></figure>}
                 <h2>{full.ward ?? `Spot ${full.id}`}</h2>
                 <p className="meta">Spot {full.id} · <a href={`https://www.google.com/maps/dir/?api=1&destination=${full.lat},${full.lon}`} target="_blank" rel="noreferrer">Get directions</a></p>
                 <div className="facts">
+                  <div><b>{1 + (full.seen_count ?? 0)}</b><small>{1 + (full.seen_count ?? 0) === 1 ? "Person saw it" : "People saw it"}</small></div>
                   <div><b>{isOpen ? days : "–"}</b><small>Days open</small></div>
-                  <div><b>{new Date(full.first_reported_at).toLocaleDateString()}</b><small>First reported</small></div>
-                  <div><b>{sevText}</b><small>Severity</small></div>
+                  <div><b className="wt">{full.waste_tags?.length ? full.waste_tags.map((t) => WASTE_LABEL[t] ?? t).join(", ") : "Not tagged yet"}</b><small>Waste type</small></div>
                 </div>
                 {isOpen && (
                   <div className="callout">
                     <span className="big">{days} days open</span>
-                    <p>Tell PMC directly, then post it publicly so the civic body and your neighbours see it.</p>
-                    <div className="callbtns">
-                      <a className="xbtn dark" href={`${PMC_CONTACT.whatsappLink}?text=${encodeURIComponent(`Garbage spot ${full.id}${full.ward ? ` in ${full.ward}` : ""}, Pune, open for ${days} days. Location: https://www.google.com/maps?q=${full.lat},${full.lon} Details: ${link}`)}`} target="_blank" rel="noreferrer">WhatsApp PMC</a>
-                      <a className="xbtn" href={`tel:${PMC_CONTACT.tollFreeTel}`}>Call PMC {PMC_CONTACT.tollFree}</a>
+                    <p>Tell PMC, then post it publicly so the civic body and your neighbours see it.</p>
+                    <div className="callbtns two">
+                      <a className="xbtn x" href={tweet} target="_blank" rel="noreferrer">Post on X</a>
+                      <a className="xbtn" href={`${PMC_CONTACT.whatsappLink}?text=${encodeURIComponent(escalationText(full, days, link))}`} target="_blank" rel="noreferrer">Escalate</a>
                     </div>
-                    <a className="xbtn" href={tweet} target="_blank" rel="noreferrer">Post on X</a>
+                    <p className="helpline">Or call the PMC helpline <a href={`tel:${PMC_CONTACT.tollFreeTel}`}>{PMC_CONTACT.tollFree}</a></p>
+                    <a className="letter" href={`mailto:?subject=${encodeURIComponent(letter.subject)}&body=${encodeURIComponent(letter.body)}`}>
+                      <b>Write a formal complaint letter</b>
+                      <span>Opens your email with the letter filled in. Add the PMC addresses and send.</span>
+                    </a>
                   </div>
                 )}
-                <p className="meta seen">Seen by {1 + (full.seen_count ?? 0)} {1 + (full.seen_count ?? 0) === 1 ? "person" : "people"}</p>
                 {full.status === "disputed" && <p className="disputed" role="status">{full.not_garbage_count ?? 0} people say this is not garbage. A reviewer will check it.</p>}
-                {isOpen && (
-                  <button className="seebtn" disabled={done.includes(`seen:${full.id}`)} onClick={() => signal(full.id, "seen")}>
-                    {done.includes(`seen:${full.id}`) ? "You saw this too" : "I saw this too"}
-                  </button>
-                )}
                 {sigMsg && <p className="sigmsg" role="status">{sigMsg}</p>}
                 <SpotAccountability key={full.id} wardName={full.ward} />
                 {wardRec && <p className="meta"><a href={`#/ward/${wardRec.id}`}>See all spots in {full.ward}</a></p>}
