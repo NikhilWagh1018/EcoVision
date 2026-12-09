@@ -22,18 +22,87 @@ function isDark(v: HTMLVideoElement): boolean {
   return sum / (d.length / 4) < 35;
 }
 
+/** Bold white edge lines (with a dark halo) traced from the first photo, so the framing can be matched on bright and dark scenes.
+ *  Throws if the browser will not let us read the picture's pixels (no CORS headers on the photo host). */
+function edgeOutline(img: HTMLImageElement): string {
+  const w = 540, h = Math.max(1, Math.round((w * img.naturalHeight) / img.naturalWidth));
+  const src = document.createElement("canvas");
+  src.width = w; src.height = h;
+  const sctx = src.getContext("2d", { willReadFrequently: true })!;
+  sctx.drawImage(img, 0, 0, w, h);
+  const px = sctx.getImageData(0, 0, w, h).data; // throws on a tainted canvas
+  const g = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) g[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+  const b = new Float32Array(w * h); // 3x3 blur to ignore grass and gravel noise
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    b[i] = (g[i - w - 1] + g[i - w] + g[i - w + 1] + g[i - 1] + g[i] + g[i + 1] + g[i + w - 1] + g[i + w] + g[i + w + 1]) / 9;
+  }
+  const mag = new Float32Array(w * h);
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    const i = y * w + x;
+    const gx = -b[i - w - 1] - 2 * b[i - 1] - b[i + w - 1] + b[i - w + 1] + 2 * b[i + 1] + b[i + w + 1];
+    const gy = -b[i - w - 1] - 2 * b[i - w] - b[i - w + 1] + b[i + w - 1] + 2 * b[i + w] + b[i + w + 1];
+    mag[i] = Math.hypot(gx, gy);
+  }
+  // keep the strongest ~9% of pixels, so a plain and a busy photo both give a readable drawing
+  const sorted = Float32Array.from(mag).sort();
+  const cut = Math.max(25, sorted[Math.floor(sorted.length * 0.91)]);
+  const lines = document.createElement("canvas");
+  lines.width = w; lines.height = h;
+  const lctx = lines.getContext("2d")!;
+  const out = lctx.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) {
+    if (mag[i] >= cut) { out.data[i * 4] = out.data[i * 4 + 1] = out.data[i * 4 + 2] = 255; out.data[i * 4 + 3] = 255; }
+  }
+  lctx.putImageData(out, 0, 0);
+  const fin = document.createElement("canvas");
+  fin.width = w; fin.height = h;
+  const fctx = fin.getContext("2d")!;
+  fctx.shadowColor = "rgba(0,0,0,0.95)"; fctx.shadowBlur = 4;
+  fctx.drawImage(lines, 0, 0);
+  fctx.drawImage(lines, 1, 0); fctx.drawImage(lines, 0, 1); // thicken
+  return fin.toDataURL("image/png");
+}
+
 export default function Camera({ title, ghostUrl, onCapture, onCancel }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const fix = useRef<GeolocationPosition | null>(null);
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [camError, setCamError] = useState<string | null>(null);
-  const [ghostOpacity, setGhostOpacity] = useState(0.3);
+  const [ghostOpacity, setGhostOpacity] = useState(0.85);
   const [ghostOn, setGhostOn] = useState(true);
   const [warn, setWarn] = useState<string | null>(null);
   // The first photo can fail to load (server asleep, photo gone, bad address). Say so on screen instead of showing a broken icon.
   const [ghostTry, setGhostTry] = useState(0);
   const [ghostBroken, setGhostBroken] = useState(false);
   const ghostSrc = ghostUrl ? `${ghostUrl}${ghostUrl.includes("?") ? "&" : "?"}t=${ghostTry}` : null;
+  // "lines" = edge drawing of the first photo (default, easiest to line up); "photo" = the faded photo itself.
+  const [ghostMode, setGhostMode] = useState<"lines" | "photo">("lines");
+  const [edgeUrl, setEdgeUrl] = useState<string | null>(null);
+  const [ghostReady, setGhostReady] = useState(false);
+
+  useEffect(() => {
+    if (!ghostSrc) return;
+    let dead = false;
+    setEdgeUrl(null); setGhostReady(false);
+    const usePhoto = () => { setGhostMode("photo"); setGhostOpacity(0.4); setGhostReady(true); };
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (dead) return;
+      try { setEdgeUrl(edgeOutline(img)); setGhostMode("lines"); setGhostOpacity(0.85); setGhostReady(true); }
+      catch { usePhoto(); }
+    };
+    img.onerror = () => { // the host sends no CORS headers: the plain photo still works, only the line drawing is lost
+      const plain = new Image();
+      plain.onload = () => { if (!dead) usePhoto(); };
+      plain.onerror = () => { if (!dead) setGhostBroken(true); };
+      plain.src = ghostSrc;
+    };
+    img.src = ghostSrc;
+    return () => { dead = true; };
+  }, [ghostSrc]);
 
   useEffect(() => {
     let stream: MediaStream | undefined;
@@ -93,8 +162,9 @@ export default function Camera({ title, ghostUrl, onCapture, onCancel }: Props) 
   return (
     <div className="camera">
       <video ref={video} autoPlay playsInline muted />
-      {ghostSrc && ghostOn && !ghostBroken && (
-        <img className="ghost" src={ghostSrc} alt="" style={{ opacity: ghostOpacity }} onError={() => setGhostBroken(true)} />
+      {ghostSrc && ghostOn && !ghostBroken && ghostReady && (
+        <img className="ghost" src={ghostMode === "lines" && edgeUrl ? edgeUrl : ghostSrc} alt="" style={{ opacity: ghostOpacity }}
+          onError={() => setGhostBroken(true)} />
       )}
       <div className="camera-top">
         <button className="chip" onClick={onCancel}>Back</button>
@@ -124,9 +194,14 @@ export default function Camera({ title, ghostUrl, onCapture, onCancel }: Props) 
           <div className="ghost-controls">
             <label>
               Outline
-              <input type="range" min={0.1} max={0.6} step={0.05} value={ghostOpacity}
+              <input type="range" min={0.2} max={1} step={0.05} value={ghostOpacity}
                 onChange={(e) => setGhostOpacity(Number(e.target.value))} />
             </label>
+            {edgeUrl && (
+              <button className="chip" onClick={() => { const m = ghostMode === "lines" ? "photo" : "lines"; setGhostMode(m); setGhostOpacity(m === "lines" ? 0.85 : 0.4); }}>
+                {ghostMode === "lines" ? "Show photo" : "Show lines"}
+              </button>
+            )}
             <button className="chip" onClick={() => setGhostOn((g) => !g)}>{ghostOn ? "Hide outline" : "Show outline"}</button>
           </div>
         )}
