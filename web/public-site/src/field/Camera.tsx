@@ -27,7 +27,7 @@ export default function Camera({ title, ghostUrl, onCapture, onCancel }: Props) 
   const fix = useRef<GeolocationPosition | null>(null);
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [camError, setCamError] = useState<string | null>(null);
-  const [ghostOpacity, setGhostOpacity] = useState(0.35);
+  const [ghostOpacity, setGhostOpacity] = useState(0.3);
   const [ghostOn, setGhostOn] = useState(true);
   const [warn, setWarn] = useState<string | null>(null);
   // The first photo can fail to load (server asleep, photo gone, bad address). Say so on screen instead of showing a broken icon.
@@ -124,7 +124,7 @@ export default function Camera({ title, ghostUrl, onCapture, onCancel }: Props) 
           <div className="ghost-controls">
             <label>
               Outline
-              <input type="range" min={0.1} max={0.7} step={0.05} value={ghostOpacity}
+              <input type="range" min={0.1} max={0.6} step={0.05} value={ghostOpacity}
                 onChange={(e) => setGhostOpacity(Number(e.target.value))} />
             </label>
             <button className="chip" onClick={() => setGhostOn((g) => !g)}>{ghostOn ? "Hide outline" : "Show outline"}</button>
