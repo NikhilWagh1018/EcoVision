@@ -21,3 +21,4 @@
 .field .qr { display: block; margin: 12px auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .field .linkbtn { display: flex; align-items: center; justify-content: center; text-decoration: none; margin-bottom: .75rem; min-height: 56px; border-radius: var(--radius); font-weight: 700; border: 2px solid var(--brand); color: var(--brand); background: #fff; }
 .field .camera .ghost-url { max-width: 80vw; overflow-wrap: anywhere; font-size: 0.7rem; opacity: 0.8; }
+.field .camera .ghost-controls { flex-wrap: wrap; justify-content: center; gap: 0.5rem 0.75rem; }
