@@ -37,9 +37,13 @@ export const deviceId = () => {
   }
 };
 export interface SignalResult { seen_count: number; not_garbage_count: number; disputed: boolean }
-export const sendSignal = async (id: number, kind: "seen" | "not-garbage"): Promise<SignalResult> => {
+export type NotGarbageReason = "not_waste" | "already_cleaned" | "wrong_place" | "other";
+export const REASONS: [NotGarbageReason, string][] = [
+  ["not_waste", "It is not waste"], ["already_cleaned", "Already cleaned"], ["wrong_place", "Wrong place on the map"], ["other", "Something else"],
+];
+export const sendSignal = async (id: number, kind: "seen" | "not-garbage", reason?: NotGarbageReason): Promise<SignalResult> => {
   const r = await fetch(`${API}/api/v1/public/spots/${id}/${kind}`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ device: deviceId() }),
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ device: deviceId(), ...(reason ? { reason } : {}) }),
   });
   if (!r.ok) throw new Error(String(r.status));
   return r.json() as Promise<SignalResult>;
@@ -64,3 +68,18 @@ export interface Analytics {
 }
 export const fetchAnalytics = () => get<Analytics>("/api/v1/public/analytics");
 export const exportUrl = (name: "wards" | "spots") => `${API}/api/v1/public/export/${name}.csv`;
+
+// ---- Moderator console. The token is the MODERATOR_TOKEN secret set on the API; it is kept for this tab only.
+export interface ModCleanup { id: number; spot_id: number; created_at: string; ward: string | null; before_url: string; after_url: string;
+  gps_ok: boolean; time_ok: boolean; hash_ok: boolean; orb_ok: boolean; distance_m: number | null; orb_inliers: number | null }
+export interface ModDisputed { id: number; ward: string | null; first_reported_at: string; not_garbage_count: number; reasons: NotGarbageReason[]; photo_url: string | null }
+export interface ModQueue { cleanups: ModCleanup[]; disputed: ModDisputed[] }
+export const modFetch = async <T,>(token: string, path: string, body?: unknown): Promise<T> => {
+  const r = await fetch(`${API}/api/v1/mod${path}`, {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json() as Promise<T>;
+};

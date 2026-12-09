@@ -11,7 +11,6 @@ pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
 
 if URL:
     os.environ["DATABASE_URL"] = URL
-    os.environ["DAILY_REPORT_LIMIT"] = "2"
     from fastapi.testclient import TestClient
     from PIL import Image
     from sqlalchemy import text
@@ -27,6 +26,7 @@ DEVICE = "device-aaaaaaaaaaaaaaaa"
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr("app.config.settings.storage_dir", str(tmp_path))
+    monkeypatch.setattr("app.config.settings.daily_report_limit", 2)
     db = SessionLocal()
     db.execute(text("TRUNCATE audit_log, predictions, cleanups, confirmations, reports, spot_signals, photos, "
                     "ward_representatives, spots, wards, users RESTART IDENTITY CASCADE"))

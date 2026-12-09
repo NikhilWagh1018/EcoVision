@@ -1,6 +1,7 @@
 """Read-only endpoints for the public map site. No login required."""
 import hashlib
 import logging
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -24,6 +25,7 @@ SELECT s.id, ST_Y(s.location) AS lat, ST_X(s.location) AS lon, s.status,
        {reps} AS representatives,
        {counts}
 FROM spots s LEFT JOIN wards w ON w.id = s.ward_id
+WHERE s.status <> 'removed'
 ORDER BY s.id DESC LIMIT 2000
 """
 
@@ -47,7 +49,7 @@ def stats(db: Session = Depends(get_db)):
                   count(*) FILTER (WHERE status = 'cleaned') AS cleaned_spots,
                   count(*) AS total_spots,
                   (SELECT count(*) FROM cleanups WHERE verdict = 'clean') AS verified_cleanups
-           FROM spots""")).mappings().one()
+           FROM spots WHERE status <> 'removed'""")).mappings().one()
     return dict(row)
 
 
@@ -70,16 +72,24 @@ def public_spots(db: Session = Depends(get_db)):
 class Signal(BaseModel):
     # A random id the browser creates for itself and keeps. Only its hash is stored.
     device: str = Field(min_length=16, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    # Why it is not garbage. Only used by "not garbage"; ignored for "seen".
+    reason: Literal["not_waste", "already_cleaned", "wrong_place", "other"] | None = None
 
 
-def _signal(db: Session, spot_id: int, kind: str, device: str) -> dict:
+def _signal(db: Session, spot_id: int, kind: str, device: str, reason: str | None = None) -> dict:
     if not db.execute(text("SELECT 1 FROM spots WHERE id = :i"), {"i": spot_id}).first():
         raise HTTPException(404, "spot not found")
     digest = hashlib.sha256(f"ecovision:{device}".encode()).hexdigest()
     try:
-        db.execute(text(
-            "INSERT INTO spot_signals (spot_id, kind, device_hash) VALUES (:s, :k, :d) ON CONFLICT DO NOTHING"),
-            {"s": spot_id, "k": kind, "d": digest})
+        try:
+            with db.begin_nested():
+                db.execute(text(
+                    "INSERT INTO spot_signals (spot_id, kind, device_hash, reason) VALUES (:s, :k, :d, :r) ON CONFLICT DO NOTHING"),
+                    {"s": spot_id, "k": kind, "d": digest, "r": reason if kind == "not_garbage" else None})
+        except ProgrammingError:  # migration 006 not run yet: record the vote without the reason
+            db.execute(text(
+                "INSERT INTO spot_signals (spot_id, kind, device_hash) VALUES (:s, :k, :d) ON CONFLICT DO NOTHING"),
+                {"s": spot_id, "k": kind, "d": digest})
         counts = db.execute(text(
             """SELECT count(*) FILTER (WHERE kind = 'seen') AS seen_count,
                       count(*) FILTER (WHERE kind = 'not_garbage') AS not_garbage_count
@@ -105,7 +115,7 @@ def seen_too(spot_id: int, body: Signal, db: Session = Depends(get_db)):
 
 @router.post("/spots/{spot_id}/not-garbage")
 def not_garbage(spot_id: int, body: Signal, db: Session = Depends(get_db)):
-    return _signal(db, spot_id, "not_garbage", body.device)
+    return _signal(db, spot_id, "not_garbage", body.device, body.reason)
 
 
 @router.get("/wards")
@@ -114,6 +124,6 @@ def ward_summary(db: Session = Depends(get_db)):
         """SELECT w.id, w.name,
                   count(s.id) FILTER (WHERE s.status <> 'cleaned') AS open_spots,
                   count(s.id) FILTER (WHERE s.status = 'cleaned') AS cleaned_spots
-           FROM wards w LEFT JOIN spots s ON s.ward_id = w.id
+           FROM wards w LEFT JOIN spots s ON s.ward_id = w.id AND s.status <> 'removed'
            GROUP BY w.id, w.name ORDER BY open_spots DESC, w.name""")).mappings().all()
     return [dict(r) for r in rows]

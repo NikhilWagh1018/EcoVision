@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_service_key: str = ""
     supabase_bucket: str = "garbage-photos"
+    # Secret for the moderator console (#/moderate). Empty switches moderation off. Use a long random string.
+    moderator_token: str = ""
     # Address of the deployed website, used by the shareable /share/<spot> link to send people to the map.
     public_site_url: str = ""
 

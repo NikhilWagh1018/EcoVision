@@ -54,7 +54,7 @@ def analytics(db: Session = Depends(get_db)):
                round(avg({DAYS_OPEN}) FILTER (WHERE s.status <> 'cleaned')::numeric, 1) AS avg_days_open,
                round(avg({DAYS_OPEN}) FILTER (WHERE s.status = 'cleaned' AND s.last_cleaned_at IS NOT NULL)::numeric, 1) AS avg_days_to_clear,
                max({DAYS_OPEN}) FILTER (WHERE s.status <> 'cleaned')::int AS oldest_open_days
-        FROM spots s""")[0]
+        FROM (SELECT * FROM spots WHERE status <> 'removed') s""")[0]
 
     compare = rows(db, """
         SELECT
@@ -62,13 +62,13 @@ def analytics(db: Session = Depends(get_db)):
           count(*) FILTER (WHERE first_reported_at >= now() - interval '60 days' AND first_reported_at < now() - interval '30 days') AS new_prev_30,
           count(*) FILTER (WHERE last_cleaned_at >= now() - interval '30 days') AS cleared_30,
           count(*) FILTER (WHERE last_cleaned_at >= now() - interval '60 days' AND last_cleaned_at < now() - interval '30 days') AS cleared_prev_30
-        FROM spots""")[0]
+        FROM (SELECT * FROM spots WHERE status <> 'removed') live""")[0]
 
     weekly = rows(db, """
         WITH w AS (SELECT generate_series(date_trunc('week', now()) - interval '11 weeks', date_trunc('week', now()), '1 week') AS wk)
         SELECT w.wk::date AS week,
-               (SELECT count(*) FROM spots s WHERE date_trunc('week', s.first_reported_at) = w.wk) AS reported,
-               (SELECT count(*) FROM spots s WHERE date_trunc('week', s.last_cleaned_at) = w.wk) AS cleared
+               (SELECT count(*) FROM (SELECT * FROM spots WHERE status <> 'removed') s WHERE date_trunc('week', s.first_reported_at) = w.wk) AS reported,
+               (SELECT count(*) FROM (SELECT * FROM spots WHERE status <> 'removed') s WHERE date_trunc('week', s.last_cleaned_at) = w.wk) AS cleared
         FROM w ORDER BY w.wk""")
 
     ageing = rows(db, """
@@ -76,14 +76,14 @@ def analytics(db: Session = Depends(get_db)):
                count(*) FILTER (WHERE age >= 7 AND age < 30) AS one_to_four_weeks,
                count(*) FILTER (WHERE age >= 30 AND age < 90) AS one_to_three_months,
                count(*) FILTER (WHERE age >= 90) AS over_three_months
-        FROM (SELECT EXTRACT(EPOCH FROM (now() - first_reported_at)) / 86400 AS age FROM spots WHERE status <> 'cleaned') a""")[0]
+        FROM (SELECT EXTRACT(EPOCH FROM (now() - first_reported_at)) / 86400 AS age FROM spots WHERE status NOT IN ('cleaned', 'removed')) a""")[0]
 
     ward_sql = f"""
         SELECT w.id, w.name,
                count(s.id) FILTER (WHERE s.status <> 'cleaned') AS open,
                count(s.id) FILTER (WHERE s.status = 'cleaned') AS cleared,
                round(avg({DAYS_OPEN}) FILTER (WHERE s.status <> 'cleaned')::numeric, 1) AS avg_days_open
-        FROM wards w JOIN spots s ON s.ward_id = w.id GROUP BY w.id, w.name"""
+        FROM wards w JOIN (SELECT * FROM spots WHERE status <> 'removed') s ON s.ward_id = w.id GROUP BY w.id, w.name"""
     worst = rows(db, f"SELECT * FROM ({ward_sql}) x WHERE open > 0 ORDER BY open DESC, avg_days_open DESC NULLS LAST LIMIT 10")
     cleanest = rows(db, f"""SELECT *, round(100.0 * cleared / NULLIF(open + cleared, 0), 0) AS cleared_pct
                             FROM ({ward_sql}) x WHERE open + cleared > 0
@@ -91,23 +91,23 @@ def analytics(db: Session = Depends(get_db)):
 
     stale = rows(db, f"""
         SELECT s.id, w.name AS ward, ({DAYS_OPEN})::int AS days_open
-        FROM spots s LEFT JOIN wards w ON w.id = s.ward_id
+        FROM (SELECT * FROM spots WHERE status <> 'removed') s LEFT JOIN wards w ON w.id = s.ward_id
         WHERE s.status <> 'cleaned' ORDER BY s.first_reported_at LIMIT 10""")
 
     repeat = rows(db, f"""
         SELECT s.id, w.name AS ward, count(r.id) AS times_reported, ({DAYS_OPEN})::int AS days_since_first
-        FROM spots s JOIN reports r ON r.spot_id = s.id AND r.kind = 'before'
+        FROM (SELECT * FROM spots WHERE status <> 'removed') s JOIN reports r ON r.spot_id = s.id AND r.kind = 'before'
         LEFT JOIN wards w ON w.id = s.ward_id
-        GROUP BY s.id, w.name HAVING count(r.id) >= 2
+        GROUP BY s.id, w.name, s.first_reported_at, s.last_cleaned_at HAVING count(r.id) >= 2
         ORDER BY times_reported DESC, s.id LIMIT 10""")
 
     fastest = rows(db, f"""
         SELECT s.id, w.name AS ward, round(({DAYS_OPEN})::numeric, 1) AS days_to_clear
-        FROM spots s LEFT JOIN wards w ON w.id = s.ward_id
+        FROM (SELECT * FROM spots WHERE status <> 'removed') s LEFT JOIN wards w ON w.id = s.ward_id
         WHERE s.status = 'cleaned' AND s.last_cleaned_at >= now() - interval '30 days'
         ORDER BY s.last_cleaned_at - s.first_reported_at LIMIT 5""")
 
-    clean_days = {r["d"] for r in rows(db, "SELECT DISTINCT (last_cleaned_at AT TIME ZONE 'Asia/Kolkata')::date AS d FROM spots WHERE last_cleaned_at IS NOT NULL")}
+    clean_days = {r["d"] for r in rows(db, "SELECT DISTINCT (last_cleaned_at AT TIME ZONE 'Asia/Kolkata')::date AS d FROM spots WHERE last_cleaned_at IS NOT NULL AND status <> 'removed'")}
     today_ist = db.execute(text("SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date")).scalar_one()
     latest = db.execute(text("SELECT max(received_at) FROM reports")).scalar_one()
 
@@ -135,7 +135,7 @@ def export_wards(db: Session = Depends(get_db)):
         SELECT w.id, w.name, count(s.id) FILTER (WHERE s.status <> 'cleaned') AS open,
                count(s.id) FILTER (WHERE s.status = 'cleaned') AS cleared, count(s.id) AS total,
                round(avg({DAYS_OPEN}) FILTER (WHERE s.status <> 'cleaned')::numeric, 1) AS avg_days_open
-        FROM wards w LEFT JOIN spots s ON s.ward_id = w.id GROUP BY w.id, w.name ORDER BY w.id""")
+        FROM wards w LEFT JOIN (SELECT * FROM spots WHERE status <> 'removed') s ON s.ward_id = w.id GROUP BY w.id, w.name ORDER BY w.id""")
     return _csv("ecovision-pune-wards.csv", ["ward_id", "ward", "open", "cleared", "total", "avg_days_open"],
                 [[d["id"], d["name"], d["open"], d["cleared"], d["total"], d["avg_days_open"]] for d in data])
 
@@ -150,7 +150,7 @@ def export_spots(db: Session = Depends(get_db)):
                (SELECT COALESCE(p.corrected_severity, p.severity) FROM reports r JOIN predictions p ON p.report_id = r.id
                  WHERE r.spot_id = s.id ORDER BY r.captured_at DESC LIMIT 1) AS severity_ai
                {{extra}}
-        FROM spots s LEFT JOIN wards w ON w.id = s.ward_id ORDER BY s.id"""
+        FROM (SELECT * FROM spots WHERE status <> 'removed') s LEFT JOIN wards w ON w.id = s.ward_id ORDER BY s.id"""
     extra = """, (SELECT r.severity_user FROM reports r WHERE r.spot_id = s.id AND r.severity_user IS NOT NULL ORDER BY r.captured_at DESC LIMIT 1) AS severity_reported,
                (SELECT r.waste_type FROM reports r WHERE r.spot_id = s.id AND r.waste_type IS NOT NULL ORDER BY r.captured_at DESC LIMIT 1) AS waste_type,
                (SELECT r.complaint_type FROM reports r WHERE r.spot_id = s.id AND r.complaint_type IS NOT NULL ORDER BY r.captured_at DESC LIMIT 1) AS complaint_type"""

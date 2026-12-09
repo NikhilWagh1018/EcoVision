@@ -72,3 +72,6 @@
 .disputed { margin:8px 0; padding:8px 10px; border-radius:10px; background:#FFF3BF; color:#664D03; font-size:.85rem; }
 .sfoot.two { display:grid; grid-template-columns:1fr 2fr; gap:8px; }
 .notg { min-height:48px; border-radius:12px; border:1px solid var(--line); background:#fff; color:var(--ink); font:inherit; font-weight:700; cursor:pointer; }
+.sfoot.reasons { display:grid; gap:8px; }
+.sfoot.reasons .meta { margin:0; }
+.sfoot.reasons .linkish { border:0; background:none; font:inherit; text-decoration:underline; cursor:pointer; padding:6px; }
