@@ -5,6 +5,7 @@ import "./layout.css";
 import { NotGarbageReason, PublicSpot, REASONS, SpotPhoto, Stats, WardCount, fetchPhotos, fetchSpots, fetchStats, fetchWards, rememberSignal, sendSignal, shareUrl, signalsDone } from "./api";
 import { escalationText } from "./letter";
 import Escalation from "./Escalation";
+import PhoneReport from "./PhoneReport";
 import { PMC_CONTACT } from "./data/pmc2026";
 
 const WASTE_LABEL: Record<string, string> = { bagged: "Bagged waste", loose: "Loose waste", burnt: "Burnt waste", mixed: "Mixed waste", near_drain: "Near a drain" };
@@ -87,6 +88,7 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
   const [done, setDone] = useState<string[]>(signalsDone);
   const [sigMsg, setSigMsg] = useState<string | null>(null);
   const [pickFor, setPickFor] = useState<number | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
   const signal = async (id: number, kind: "seen" | "not-garbage", reason?: NotGarbageReason) => {
     setPickFor(null);
     try {
@@ -355,19 +357,8 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
 
   return (
     <div className="app">
-      <header className="bar">
-        <h1>EcoVision <span>Pune</span></h1>
-        <div className="barright">
-        <a className="navlink" href="#/know">Your ward</a>
-        <a className="navlink" href="#/wards">Wards</a>
-        <a className="navlink" href="#/insights">Insights</a>
-        <div className="seg" role="tablist" aria-label="View">
-          <button role="tab" aria-selected={view === "map"} className={view === "map" ? "on" : ""} onClick={() => setView("map")}>Map</button>
-          <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>List</button>
-        </div></div>
-      </header>
-
-      <main className={"stage" + (view === "map" && full ? " hasPanel" : "")}>
+      <main className={"stage" + (view === "map" && full ? " hasPanel" : "") + (showFilters ? " filtersOpen" : "")}>
+        <div className="topstack">
         <div className="floatbar">
           <div className="search">
             <input type="search" placeholder="Search a ward or spot number" aria-label="Search wards or spots" value={query}
@@ -384,18 +375,26 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
               </ul>
             )}
           </div>
-          <select value={sev} aria-label="Severity" onChange={(e) => setSev(e.target.value)}>
+          <button className={"filterbtn" + (showFilters ? " on" : "")} aria-expanded={showFilters} aria-label="Filters" onClick={() => setShowFilters((v) => !v)}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
+          </button>
+          <select className={showFilters ? "show" : ""} value={sev} aria-label="Severity" onChange={(e) => setSev(e.target.value)}>
             <option value="all">All severity</option><option value="severe">Severe</option>
             <option value="moderate">Moderate</option><option value="clean">Clean</option><option value="unrated">Awaiting review</option>
           </select>
-          <select value={status} aria-label="Status" onChange={(e) => setStatus(e.target.value)}>
+          <select className={showFilters ? "show" : ""} value={status} aria-label="Status" onChange={(e) => setStatus(e.target.value)}>
             <option value="all">All status</option><option value="open">Open</option><option value="cleaned">Cleaned</option>
           </select>
         </div>
+        <div className="subbar">
+          {stats && <div className="pill"><b className="red">{stats.open_spots}</b> Active <i /> <b>{stats.total_spots}</b> Reports <i /> <b>{stats.verified_cleanups}</b> Verified</div>}
+          <div className="seg" role="tablist" aria-label="View">
+            <button role="tab" aria-selected={view === "map"} className={view === "map" ? "on" : ""} onClick={() => setView("map")}>Map</button>
+            <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>List</button>
+          </div>
+        </div>
+        </div>
         <div ref={el} className="map" aria-label="Map of waste spots in Pune" style={{ visibility: view === "map" ? "visible" : "hidden" }} />
-        {view === "map" && stats && (
-          <div className="pill"><b className="red">{stats.open_spots}</b> Active <i /> <b>{stats.total_spots}</b> Reports <i /> <b>{stats.verified_cleanups}</b> Verified</div>
-        )}
         {problems.length > 0 && (
           <p className="banner" role="alert">Could not load: {problems.join(", ")}. Open http://localhost:8000/api/v1/public/spots to see the error.</p>
         )}
@@ -420,6 +419,7 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
             )}
             <button className="locate" onClick={locate} aria-label="Find my location" title="Find my location">◎</button>
             {note && <div className="note" role="status">{note}</div>}
+            <PhoneReport />
           </>
         )}
 
@@ -504,7 +504,6 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
         })()}
       </main>
 
-      <a className="report" href="#/report">Report a waste spot</a>
     </div>
   );
 }
