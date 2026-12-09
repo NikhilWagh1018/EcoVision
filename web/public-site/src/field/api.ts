@@ -1,4 +1,4 @@
-import { API } from "../api";
+import { API, deviceId } from "../api";
 export { API };
 
 export interface Spot {
@@ -34,9 +34,27 @@ export interface ReportResult {
   merged_into_existing_spot: boolean;
   severity: string | null;
   needs_review: boolean;
+  remaining_today: number | null;
+}
+
+/** What the reporter says about the spot. The keys match the API's allowed answers (api/app/services/report_rules.py). */
+export interface ReportDetails {
+  severity_user?: string;
+  waste_type?: string;
+  complaint_type?: string;
+  landmark?: string;
+}
+
+/** A refusal the person can fix or must wait out (outside the city, daily limit). Not retried from the offline queue. */
+export class Refused extends Error {
+  constructor(public status: number, message: string) { super(message); }
 }
 
 async function json<T>(res: Response): Promise<T> {
+  if (res.status === 422 || res.status === 429) {
+    const d = await res.json().catch(() => ({}));
+    throw new Refused(res.status, typeof d.detail === "string" ? d.detail : "The server refused this report.");
+  }
   if (!res.ok) throw new Error(`Server error ${res.status}`);
   return res.json() as Promise<T>;
 }
@@ -50,6 +68,7 @@ export interface Capture {
   lon: number;
   accuracy: number;
   capturedAt: string;
+  details?: ReportDetails;
 }
 
 function form(c: Capture): FormData {
@@ -59,6 +78,10 @@ function form(c: Capture): FormData {
   f.append("lon", String(c.lon));
   f.append("captured_at", c.capturedAt);
   f.append("gps_accuracy_m", String(c.accuracy));
+  if (c.details) {
+    for (const [k, v] of Object.entries(c.details)) if (v) f.append(k, v);
+    f.append("device", deviceId());
+  }
   return f;
 }
 
@@ -76,3 +99,6 @@ export function metres(lat1: number, lon1: number, lat2: number, lon2: number): 
     Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
 }
+
+export const locate = (lat: number, lon: number) =>
+  fetch(`${API}/api/v1/locate?lat=${lat}&lon=${lon}`).then((r) => json<{ ward: string | null; covered: boolean }>(r));

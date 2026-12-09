@@ -19,6 +19,11 @@ Run tests without Docker: `cd api && pip install -r requirements.txt && pytest`
 - Field PWA (web/field-pwa): in-app camera, ghost-overlay after photo, offline queue, verification result screen
 - ML training scripts (classifier, segmenter) and ONNX export
 
+## Added from the Nammakasa comparison (batch 1)
+- Guided report on the phone: severity, waste type, problem, landmark, then a summary with the detected ward. One-time photo guidance, precise-location gate, dark-photo check, 1x zoom lock, 5 reports per phone per day, desktop-to-phone QR hand-over. Needs `db/migrations/005_report_details.sql` (the API still works without it).
+- Insights page `#/insights` (`/api/v1/public/analytics`): totals, 30-day comparison, weekly trend, ageing, worst and cleanest wards, longest waiting, repeat hotspots, fastest fixes, waste and problem mix, cleanup streak.
+- Open data: `/api/v1/public/export/wards.csv` and `/spots.csv` (no photos, no reporters, rounded locations).
+
 ## Not built yet (see docs/TASKS.md)
 OTP auth, ONNX pre/post-processing (api/app/services/inference.py), ward data, PDF/CSV export, the admin dashboard and citizen confirm page.
 Until models exist, every report goes to the review queue so the full flow can be tested.
