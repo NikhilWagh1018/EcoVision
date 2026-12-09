@@ -3,7 +3,8 @@ import maplibregl, { GeoJSONSource, Map, Marker } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./layout.css";
 import { NotGarbageReason, PublicSpot, REASONS, SpotPhoto, Stats, WardCount, fetchPhotos, fetchSpots, fetchStats, fetchWards, rememberSignal, sendSignal, shareUrl, signalsDone } from "./api";
-import { complaintLetter, escalationText } from "./letter";
+import { escalationText } from "./letter";
+import Escalation from "./Escalation";
 import { PMC_CONTACT } from "./data/pmc2026";
 
 const WASTE_LABEL: Record<string, string> = { bagged: "Bagged waste", loose: "Loose waste", burnt: "Burnt waste", mixed: "Mixed waste", near_drain: "Near a drain" };
@@ -445,7 +446,6 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
           const wardRec = full.ward ? wards.find((w) => w.name === full.ward) : undefined;
           const sevText = st === "cleaned" ? "Cleaned" : st === "unrated" ? "Awaiting review" : SEV_LABEL[st] ?? st;
           const link = shareUrl(full.id);
-          const letter = complaintLetter(full, days, link);
           const tweet = `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Garbage spot ${full.id}${full.ward ? ` in ${full.ward}` : ""}, Pune, has been open for ${days} days.`)}&url=${encodeURIComponent(link)}`;
           return (
             <section className="sheet" aria-live="polite">
@@ -476,17 +476,7 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
                 </div>
                 {isOpen && (
                   <div className="callout">
-                    <span className="big">{days} days open</span>
-                    <p>Tell PMC, then post it publicly so the civic body and your neighbours see it.</p>
-                    <div className="callbtns two">
-                      <a className="xbtn x" href={tweet} target="_blank" rel="noreferrer">Post on X</a>
-                      <a className="xbtn" href={`${PMC_CONTACT.whatsappLink}?text=${encodeURIComponent(escalationText(full, days, link))}`} target="_blank" rel="noreferrer">Escalate</a>
-                    </div>
-                    <p className="helpline">Or call the PMC helpline <a href={`tel:${PMC_CONTACT.tollFreeTel}`}>{PMC_CONTACT.tollFree}</a></p>
-                    <a className="letter" href={`mailto:?subject=${encodeURIComponent(letter.subject)}&body=${encodeURIComponent(letter.body)}`}>
-                      <b>Write a formal complaint letter</b>
-                      <span>Opens your email with the letter filled in. Add the PMC addresses and send.</span>
-                    </a>
+                    <Escalation spot={full} days={days} link={link} tweet={tweet} escalate={escalationText(full, days, link)} />
                   </div>
                 )}
                 {full.status === "disputed" && <p className="disputed" role="status">{full.not_garbage_count ?? 0} people say this is not garbage. A reviewer will check it.</p>}
