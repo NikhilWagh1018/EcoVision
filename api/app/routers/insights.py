@@ -45,6 +45,29 @@ def _streak(days: set[date], today: date) -> int:
     return n
 
 
+DAILY_DAYS = 365
+
+
+def _daily(db: Session):
+    """One row per day (India time) for the last year: spots reported, spots cleared, and how many were open at the end of that day.
+
+    Open-at-the-end-of-day is rebuilt from first_reported_at and last_cleaned_at, so a spot that was cleaned and then reopened
+    counts as open from its first report. Good enough for a trend line; the totals above come from live statuses.
+    """
+    day = "(({col}) AT TIME ZONE 'Asia/Kolkata')::date"
+    first, last = day.format(col="s.first_reported_at"), day.format(col="s.last_cleaned_at")
+    return rows(db, f"""
+        WITH today AS (SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date AS t),
+             days AS (SELECT generate_series(t - {DAILY_DAYS - 1}, t, interval '1 day')::date AS d FROM today),
+             live AS (SELECT * FROM spots WHERE status <> 'removed')
+        SELECT days.d AS day,
+               (SELECT count(*) FROM live s WHERE {first} = days.d) AS filed,
+               (SELECT count(*) FROM live s WHERE s.last_cleaned_at IS NOT NULL AND {last} = days.d) AS cleared,
+               (SELECT count(*) FROM live s WHERE {first} <= days.d
+                   AND (s.status <> 'cleaned' OR s.last_cleaned_at IS NULL OR {last} > days.d)) AS open
+        FROM days ORDER BY days.d""")
+
+
 @router.get("/analytics")
 def analytics(db: Session = Depends(get_db)):
     totals = rows(db, f"""
@@ -116,6 +139,7 @@ def analytics(db: Session = Depends(get_db)):
         "worst_wards": worst, "cleanest_wards": cleanest, "stale_backlog": stale,
         "repeat_hotspots": repeat, "fastest_fixes": fastest, "types": _type_breakdown(db),
         "city_streak_days": _streak(clean_days, today_ist),
+        "daily": _daily(db),
         "latest_report_at": latest.isoformat() if latest else None,
     }
 
