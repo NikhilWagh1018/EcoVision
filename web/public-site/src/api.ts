@@ -64,6 +64,7 @@ export interface Analytics {
   fastest_fixes: { id: number; ward: string | null; days_to_clear: string }[];
   types: { waste_type: { key: string; n: number }[]; complaint_type: { key: string; n: number }[] };
   city_streak_days: number;
+  daily: { day: string; filed: number; cleared: number; open: number }[];
   latest_report_at: string | null;
 }
 export const fetchAnalytics = () => get<Analytics>("/api/v1/public/analytics");
