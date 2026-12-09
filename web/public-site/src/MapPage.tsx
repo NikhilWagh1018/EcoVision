@@ -5,6 +5,14 @@ import "./layout.css";
 import { PublicSpot, SpotPhoto, Stats, WardCount, fetchPhotos, fetchSpots, fetchStats, fetchWards, rememberSignal, sendSignal, signalsDone } from "./api";
 import { PMC_CONTACT } from "./data/pmc2026";
 
+/** Photo that shows a plain placeholder instead of a broken-image icon when the file is missing. */
+function SpotImg({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <div className="photo-missing" role="img" aria-label={alt}>Photo unavailable</div>;
+  return <img src={src} alt={alt} onError={() => setFailed(true)} />;
+}
+
+
 const BOUNDS: [[number, number], [number, number]] = [[73.7, 18.38], [74.03, 18.73]];
 const SEV_LABEL: Record<string, string> = { clean: "Clean", moderate: "Moderate", severe: "Severe" };
 const SEV_COLOR: Record<string, string> = { severe: "#B3261E", moderate: "#D98A00", clean: "#2E8B57", cleaned: "#2E8B57" };
@@ -444,8 +452,8 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
               </div>
               <div className="sbody">
                 <div className="photos">
-                  {before && <figure><img src={before.photo_url} alt="Spot before cleanup" /><figcaption>Reported</figcaption></figure>}
-                  {after && <figure><img src={after.photo_url} alt="Spot after cleanup" /><figcaption>After cleanup</figcaption></figure>}
+                  {before && <figure><SpotImg src={before.photo_url} alt="Spot before cleanup" /><figcaption>Reported</figcaption></figure>}
+                  {after && <figure><SpotImg src={after.photo_url} alt="Spot after cleanup" /><figcaption>After cleanup</figcaption></figure>}
                   {!before && !after && <p className="muted">No photo to show yet.</p>}
                 </div>
                 <h2>{full.ward ?? `Spot ${full.id}`}</h2>

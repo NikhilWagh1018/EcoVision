@@ -1,14 +1,35 @@
 import logging
+import io
 import mimetypes
 import os
 import uuid
 
 from fastapi import UploadFile
+from PIL import Image, ImageOps
 from sqlalchemy import text
 
 from .config import settings
 
 log = logging.getLogger("storage")
+
+BACKUP_MAX_EDGE = 1600   # px, long edge of the database copy
+BACKUP_QUALITY = 82      # JPEG quality of the database copy
+
+
+def compress_for_backup(data: bytes) -> tuple[bytes, str | None]:
+    """Shrink a photo for the database copy (phone photos are 2-6 MB; this gives ~200-400 KB).
+
+    The original on disk is left untouched because the verification checks read it. Returns (bytes, content_type);
+    content_type is None when the data could not be read as an image, and the original bytes are kept as is.
+    """
+    try:
+        img = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
+        img.thumbnail((BACKUP_MAX_EDGE, BACKUP_MAX_EDGE))
+        out = io.BytesIO()
+        img.convert("RGB").save(out, "JPEG", quality=BACKUP_QUALITY, optimize=True)
+        return out.getvalue(), "image/jpeg"
+    except Exception:  # noqa: BLE001 - keep the original rather than lose the photo
+        return data, None
 
 
 def save_upload(file: UploadFile, subdir: str) -> str:
@@ -34,7 +55,8 @@ def backup_photo(path: str, data: bytes) -> None:
 
     db = SessionLocal()
     try:
-        ctype = mimetypes.guess_type(path)[0] or "image/jpeg"
+        data, ctype = compress_for_backup(data)
+        ctype = ctype or mimetypes.guess_type(path)[0] or "image/jpeg"
         db.execute(text("INSERT INTO photos (path, content_type, data) VALUES (:p, :c, :d) ON CONFLICT (path) DO NOTHING"),
                    {"p": os.path.realpath(path), "c": ctype, "d": data})
         db.commit()

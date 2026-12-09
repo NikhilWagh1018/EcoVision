@@ -49,3 +49,5 @@
   .stage.hasPanel .floatbar, .stage.hasPanel .pill, .stage.hasPanel .card { left:372px; }
   .app > .report { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); margin:0; padding:0 28px; min-height:52px; border-radius:999px; box-shadow:0 4px 16px rgba(0,0,0,.3); z-index:5; }
 }
+
+.app .sheet .photos .photo-missing { display:grid; place-items:center; min-height:120px; border-radius:12px; background:#EEF2F2; color:#5B6B70; font-size:14px; }
