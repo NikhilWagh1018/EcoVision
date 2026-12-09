@@ -2,7 +2,7 @@ import { SpotAccountability } from "./KnowYourWard";
 import maplibregl, { GeoJSONSource, Map, Marker } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./layout.css";
-import { PublicSpot, SpotPhoto, Stats, WardCount, fetchPhotos, fetchSpots, fetchStats, fetchWards, rememberSignal, sendSignal, shareUrl, signalsDone } from "./api";
+import { NotGarbageReason, PublicSpot, REASONS, SpotPhoto, Stats, WardCount, fetchPhotos, fetchSpots, fetchStats, fetchWards, rememberSignal, sendSignal, shareUrl, signalsDone } from "./api";
 import { complaintLetter, escalationText } from "./letter";
 import { PMC_CONTACT } from "./data/pmc2026";
 
@@ -85,10 +85,11 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
   const [spots, setSpots] = useState<PublicSpot[]>([]);
   const [done, setDone] = useState<string[]>(signalsDone);
   const [sigMsg, setSigMsg] = useState<string | null>(null);
-  const signal = async (id: number, kind: "seen" | "not-garbage") => {
-    if (kind === "not-garbage" && !window.confirm("Say this is not garbage? A reviewer will check it if a few people agree.")) return;
+  const [pickFor, setPickFor] = useState<number | null>(null);
+  const signal = async (id: number, kind: "seen" | "not-garbage", reason?: NotGarbageReason) => {
+    setPickFor(null);
     try {
-      const r = await sendSignal(id, kind);
+      const r = await sendSignal(id, kind, reason);
       rememberSignal(`${kind}:${id}`); setDone(signalsDone());
       setSpots((all) => all.map((x) => (x.id === id ? { ...x, seen_count: r.seen_count, not_garbage_count: r.not_garbage_count, status: r.disputed ? "disputed" : x.status } : x)));
       setSigMsg(kind === "seen" ? "Thanks, we have counted you." : "Thanks, noted.");
@@ -493,9 +494,16 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
                 <SpotAccountability key={full.id} wardName={full.ward} />
                 {wardRec && <p className="meta"><a href={`#/ward/${wardRec.id}`}>See all spots in {full.ward}</a></p>}
               </div>
+              {isOpen && pickFor === full.id && (
+                <div className="sfoot reasons">
+                  <p className="meta">Why is this not garbage? A reviewer checks it once a few people agree.</p>
+                  {REASONS.map(([k, label]) => <button key={k} className="notg" onClick={() => signal(full.id, "not-garbage", k)}>{label}</button>)}
+                  <button className="linkish" onClick={() => setPickFor(null)}>Cancel</button>
+                </div>
+              )}
               {isOpen && (
                 <div className="sfoot two">
-                  <button className="notg" disabled={done.includes(`not-garbage:${full.id}`)} onClick={() => signal(full.id, "not-garbage")}>
+                  <button className="notg" disabled={done.includes(`not-garbage:${full.id}`)} onClick={() => setPickFor(pickFor === full.id ? null : full.id)}>
                     {done.includes(`not-garbage:${full.id}`) ? "Noted" : "Not garbage?"}
                   </button>
                   <a className="verify" href={`#/cleanup/${full.id}`}>Verify cleanup</a>

@@ -186,7 +186,7 @@ const VERDICT: Record<CleanupResult["verdict"], { title: string; body: string }>
   partial: { title: "Partly cleaned", body: "Some waste is still visible. Clear the rest and send another photo." },
   not_cleaned: { title: "Still needs cleaning", body: "The new photo still shows most of the waste." },
   rejected: { title: "Photo rejected", body: "One or more checks failed. Fix the item marked below and retake the photo at the spot." },
-  pending_review: { title: "Sent to an officer", body: "All checks passed. An officer will confirm the cleanup." },
+  pending_review: { title: "Sent for review", body: "All checks passed. A reviewer will confirm the cleanup, usually within 24 hours. The spot turns green once they approve it." },
 };
 
 const CHECKS: [keyof CleanupResult["checks"], string][] = [
