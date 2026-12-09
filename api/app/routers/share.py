@@ -45,6 +45,7 @@ def share_page(spot_id: int, request: Request, db: Session = Depends(get_db)):
     site = settings.public_site_url.rstrip("/")
     target = f"{site}/#/spot/{spot['id']}" if site else "/"
     e = html.escape
+    redirect_js = json.dumps(target).replace("<", "\\u003c")  # computed here: Python 3.11 forbids backslashes inside f-strings
     tags = [("og:type", "article"), ("og:site_name", "EcoVision Pune"), ("og:title", title), ("og:description", desc),
             ("og:url", str(request.url)), ("twitter:card", "summary_large_image"), ("twitter:title", title),
             ("twitter:description", desc)]
@@ -56,6 +57,6 @@ def share_page(spot_id: int, request: Request, db: Session = Depends(get_db)):
 <meta name="description" content="{e(desc, quote=True)}">
 {meta}
 <meta http-equiv="refresh" content="0;url={e(target, quote=True)}">
-<script>location.replace({json.dumps(target).replace('<', '\\u003c')});</script>
+<script>location.replace({redirect_js});</script>
 </head><body><p><a href="{e(target, quote=True)}">Open {e(title)} on EcoVision Pune</a></p></body></html>""",
                         headers={"Cache-Control": "public, max-age=300"})
