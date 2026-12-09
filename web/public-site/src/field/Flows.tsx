@@ -207,7 +207,7 @@ export function CleanupFlow({ spot, onDone }: { spot: Spot; onDone: (note?: stri
     getSpot(spot.id)
       .then((d) => {
         const before = [...d.reports].reverse().find((r) => r.kind === "before" && r.photo_url);
-        setGhost(before ? `${API}${before.photo_url}` : null);
+        const u = before?.photo_url; setGhost(u ? (/^https?:\/\//.test(u) ? u : `${API}${u}`) : null);
       })
       .catch(() => setGhost(null)); // offline: camera still works, just without the outline
   }, [spot.id]);
