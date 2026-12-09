@@ -6,6 +6,7 @@ import { NotGarbageReason, PublicSpot, REASONS, SpotPhoto, Stats, WardCount, fet
 import { escalationText } from "./letter";
 import Escalation from "./Escalation";
 import PhoneReport from "./PhoneReport";
+import { hideSplash } from "./splash";
 import { PMC_CONTACT } from "./data/pmc2026";
 
 const WASTE_LABEL: Record<string, string> = { bagged: "Bagged waste", loose: "Loose waste", burnt: "Burnt waste", mixed: "Mixed waste", near_drain: "Near a drain" };
@@ -155,6 +156,7 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
     m.fitBounds(BOUNDS, { padding: 30, animate: false });
 
     m.on("load", () => {
+      hideSplash();
       m.addSource("mask", { type: "geojson", data: "/pmc-mask.geojson" });
       m.addSource("city", { type: "geojson", data: "/pmc-city.geojson" });
       m.addSource("gaps", { type: "geojson", data: "/pmc-gaps.geojson", generateId: true });

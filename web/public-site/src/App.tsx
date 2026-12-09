@@ -8,6 +8,7 @@ import Nav from "./Nav";
 import "./shell.css";
 import { KnowListPage, KnowPage } from "./KnowYourWard";
 import "./field/field.css";
+import { hideSplash } from "./splash";
 
 // Hash routes (work on any static host, no rewrite rules needed):
 //   #/            map (landing page)      #/spot/12   map focused on spot 12
@@ -21,6 +22,13 @@ const routeOf = () => location.hash.replace(/^#\/?/, "").split("?")[0];
 export default function App() {
   const [route, setRoute] = useState(routeOf());
   const [flash, setFlash] = useState<string | null>(null);
+
+  useEffect(() => {
+    // The map hides the splash when its tiles are ready. Every other page is ready as soon as it mounts.
+    if (!/^(spot\/\d+)?$/.test(routeOf())) hideSplash();
+    const failsafe = window.setTimeout(hideSplash, 8000); // e.g. the map cannot start on this phone
+    return () => window.clearTimeout(failsafe);
+  }, []);
 
   useEffect(() => {
     const on = () => { setRoute(routeOf()); window.scrollTo(0, 0); };
