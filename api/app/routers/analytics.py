@@ -13,7 +13,7 @@ HEATMAP_SQL = """
 SELECT s.id, ST_Y(s.location) AS lat, ST_X(s.location) AS lon, s.status,
        (SELECT COALESCE(p.corrected_severity, p.severity)
           FROM reports r JOIN predictions p ON p.report_id = r.id
-         WHERE r.spot_id = s.id ORDER BY r.captured_at DESC LIMIT 1) AS severity,
+         WHERE r.spot_id = s.id AND r.kind = 'before' ORDER BY r.captured_at DESC LIMIT 1) AS severity,
        (SELECT count(*) FROM reports r WHERE r.spot_id = s.id AND r.kind = 'before') AS report_count
 FROM spots s
 WHERE (:ward_id IS NULL OR s.ward_id = :ward_id)
@@ -56,7 +56,7 @@ def summary(
         """SELECT COALESCE(sev, 'unrated') AS severity, count(*) AS n FROM (
              SELECT (SELECT COALESCE(p.corrected_severity, p.severity)
                        FROM reports r JOIN predictions p ON p.report_id = r.id
-                      WHERE r.spot_id = s.id ORDER BY r.captured_at DESC LIMIT 1) AS sev
+                      WHERE r.spot_id = s.id AND r.kind = 'before' ORDER BY r.captured_at DESC LIMIT 1) AS sev
                FROM spots s
               WHERE s.status <> 'cleaned' AND (:ward_id IS NULL OR s.ward_id = :ward_id)) t
            GROUP BY 1 ORDER BY 2 DESC"""), params).mappings().all()

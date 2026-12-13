@@ -1,4 +1,5 @@
 """Check api/weights/registry.yaml against ml/labels.yaml. Run: python ml/tools/validate_registry.py"""
+import re
 import sys
 from pathlib import Path
 import yaml
@@ -34,11 +35,12 @@ def validate(root: Path = ROOT) -> list[str]:
                 errors.append(f"{n}: labels {bad or '(none)'} not valid for this output; allowed: {allowed}")
         if kind == "classification" and m.get("labels") != labels["severity"]:
             errors.append(f"{n}: classification labels must equal severity list in the same order")
-        if m.get("status") == "active":
-            if not (root / "api/weights" / m["file"]).exists():
-                errors.append(f"{n}: status is active but api/weights/{m['file']} is missing")
-            if not (root / m["model_card"]).exists():
-                errors.append(f"{n}: active models need a model card at {m['model_card']}")
+        if m.get("status") in ("trained", "active"):
+            # The weights are not in git, so record their checksum instead of looking for the file.
+            if not re.fullmatch(r"[0-9a-f]{64}", str(m.get("sha256", ""))):
+                errors.append(f"{n}: {m['status']} models need the sha256 of their .onnx file")
+            if not (root / m.get("model_card", "")).is_file():
+                errors.append(f"{n}: {m['status']} models need a model card at {m.get('model_card')}")
     return errors
 
 

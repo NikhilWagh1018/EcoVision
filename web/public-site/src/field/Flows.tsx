@@ -117,7 +117,7 @@ function ReportForm({ capture, onDone, onRetake }: { capture: Capture; onDone: (
             ? `This matches an open spot already on the map (spot ${result.spot_id}). Your photo was added to it.`
             : `A new spot (spot ${result.spot_id}) was added to the map.`}
         </p>
-        <p className="muted">{result.severity ? `Severity: ${result.severity}.` : "An officer will review the severity."}</p>
+        <p className="muted">{result.severity ? `AI estimate: ${result.severity}. An officer will check it.` : "An officer will review the severity."}</p>
         {result.remaining_today !== null && (
           <p className="muted">You can send {result.remaining_today} more {result.remaining_today === 1 ? "report" : "reports"} today.</p>
         )}

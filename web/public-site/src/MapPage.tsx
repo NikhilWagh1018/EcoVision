@@ -9,7 +9,7 @@ import PhoneReport from "./PhoneReport";
 import { hideSplash } from "./splash";
 import { PMC_CONTACT } from "./data/pmc2026";
 
-const WASTE_LABEL: Record<string, string> = { bagged: "Bagged waste", loose: "Loose waste", burnt: "Burnt waste", mixed: "Mixed waste", near_drain: "Near a drain" };
+const WASTE_LABEL: Record<string, string> = { bagged: "Bagged waste", loose: "Loose waste", burnt: "Burnt waste", mixed: "Mixed waste", near_drain: "Near a drain", construction_debris: "Construction debris" };
 
 /** Photo that shows a plain placeholder instead of a broken-image icon when the file is missing. */
 function SpotImg({ src, alt }: { src: string; alt: string }) {
@@ -474,7 +474,7 @@ export default function MapPage({ flash, focusSpot }: { flash?: string | null; f
                 <div className="facts">
                   <div><b>{1 + (full.seen_count ?? 0)}</b><small>{1 + (full.seen_count ?? 0) === 1 ? "Person saw it" : "People saw it"}</small></div>
                   <div><b>{isOpen ? days : "–"}</b><small>Days open</small></div>
-                  <div><b className="wt">{full.waste_tags?.length ? full.waste_tags.map((t) => WASTE_LABEL[t] ?? t).join(", ") : "Not tagged yet"}</b><small>Waste type</small></div>
+                  <div><b className="wt">{full.waste_tags?.length ? full.waste_tags.map((t) => WASTE_LABEL[t] ?? t).join(", ") : "Not tagged yet"}</b><small>{full.waste_tags?.length ? "Waste type (AI estimate)" : "Waste type"}</small></div>
                 </div>
                 {isOpen && (
                   <div className="callout">

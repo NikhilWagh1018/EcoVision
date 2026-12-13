@@ -16,7 +16,6 @@ tags:                # zero or more per photo; stored in predictions.tags
   - construction_debris
   - near_drain
 
-# OPEN DECISIONS (resolve in a PR that edits this file):
-#  1. construction_debris is new: it is not in api/app/services/inference.py TAGS yet.
-#  2. near_drain is in the API today but is not in Model 2's described outputs.
-#     Either Model 2 learns it, or it is derived from the ward/drain map instead.
+# OPEN DECISION (resolve in a PR that edits this file):
+#  near_drain is in the API but no model predicts it. Either Model 2 learns it,
+#  or it is derived from the ward/drain map instead.

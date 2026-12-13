@@ -40,7 +40,7 @@ export function ReportFlow({ onDone }: { onDone: (note?: string) => void }) {
             : `A new spot (spot ${result.spot_id}) was added to the map.`}
         </p>
         <p className="muted">
-          {result.severity ? `Severity: ${result.severity}.` : "An officer will review the severity."}
+          {result.severity ? `AI estimate: ${result.severity}. An officer will check it.` : "An officer will review the severity."}
         </p>
         <button className="primary" onClick={() => onDone()}>Done</button>
       </main>

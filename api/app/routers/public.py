@@ -19,9 +19,9 @@ SELECT s.id, ST_Y(s.location) AS lat, ST_X(s.location) AS lon, s.status,
        s.first_reported_at, w.name AS ward,
        (SELECT COALESCE(p.corrected_severity, p.severity)
           FROM reports r JOIN predictions p ON p.report_id = r.id
-         WHERE r.spot_id = s.id ORDER BY r.captured_at DESC LIMIT 1) AS severity,
+         WHERE r.spot_id = s.id AND r.kind = 'before' ORDER BY r.captured_at DESC LIMIT 1) AS severity,
        (SELECT p.tags FROM reports r JOIN predictions p ON p.report_id = r.id
-         WHERE r.spot_id = s.id ORDER BY r.captured_at DESC LIMIT 1) AS waste_tags,
+         WHERE r.spot_id = s.id AND r.kind = 'before' ORDER BY r.captured_at DESC LIMIT 1) AS waste_tags,
        {reps} AS representatives,
        {counts}
 FROM spots s LEFT JOIN wards w ON w.id = s.ward_id
