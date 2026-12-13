@@ -2,22 +2,34 @@
 
 Four people, one repo. These rules exist so nobody breaks production by accident.
 
+## Roles
+- **Project lead (@NikhilWagh1018):** reviews every PR, is the only person who merges to `main`, and decides what goes live.
+- **Contributors (everyone else):** same workflow as the lead. Branch, build, open a PR, read the CI results, fix your own errors, respond to review comments. You never merge to `main`.
+
+The day-to-day loop and contribution tracking are described in `docs/WORKFLOW.md`.
+
 ## Ground rules
-1. **Never push to `main`.** Work on a branch, open a pull request (PR), get one approval. Merging to `main` redeploys the live API.
+1. **Never push to `main`.** Work on a branch and open a pull request (PR). Only the project lead merges.
 2. **Branch names:** `feat/…` app features, `fix/…` bugs, `model/…` model training or export, `data/…` manifest or label-schema changes, `docs/…`.
 3. **Small PRs.** One idea per PR. If the diff needs a walkthrough, split it.
 4. **CI must be green** before merging (API tests + registry validation).
 5. **Commit messages:** imperative and specific ("Add coverage ONNX export"), not "update" or "fix".
 
-## Who owns what
-Ownership is enforced by `.github/CODEOWNERS`: the owner must approve changes in their area.
+## Who is working on what
+Not enforced by GitHub, tracked in the open so anyone can see it. Every task is an Issue with an assignee.
 
-| Area | Path | Owner |
+| Area | Path | Focus |
 |---|---|---|
 | Models 1 and 2 | `ml/models/` | @pranavpeshkar7 |
-| API, web, database, registry | `api/`, `web/`, `db/` | @NikhilWagh1018 |
 | Data and labelling | `ml/data/` | _to be assigned_ |
-| Docs and model cards | `docs/` | _to be assigned_ |
+| Docs, model cards, testing | `docs/` | _to be assigned_ |
+| API, web, database, registry | `api/`, `web/`, `db/` | @NikhilWagh1018 |
+
+## When CI fails on your PR
+1. Open your PR, scroll to **Checks**, click **Details** next to the red check.
+2. Read the failing step; the error is usually in the last lines of the log.
+3. Reproduce it locally (`cd api && python -m pytest -q`, `python ml/tools/validate_registry.py`), fix, commit and push to the same branch. CI re-runs by itself.
+4. Still stuck after 30 minutes? Comment on the PR with the log lines and ask.
 
 ## The three contracts (change them only by PR)
 1. **Label schema**: `ml/labels.yaml`. Every label string used anywhere comes from here.
