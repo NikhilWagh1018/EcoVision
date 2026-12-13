@@ -18,6 +18,9 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "NikhilWagh1018/EcoVision")
 TOKEN = os.environ.get("GITHUB_TOKEN")
 DAYS = int(os.environ.get("REPORT_DAYS", "7"))
 API = "https://api.github.com"
+# Accounts left out of the tables (comma-separated, case-insensitive). "claude" appears as a
+# contributor through Co-authored-by trailers but is not a teammate.
+IGNORE = {x.strip().lower() for x in os.environ.get("REPORT_IGNORE", "claude").split(",") if x.strip()}
 
 
 def parse(ts):
@@ -48,7 +51,8 @@ def paged(path, max_pages=10, **params):
 
 
 def is_bot(user):
-    return not user or user.get("type") == "Bot" or user["login"].endswith("[bot]")
+    return (not user or user.get("type") == "Bot" or user["login"].endswith("[bot]")
+            or user["login"].lower() in IGNORE)
 
 
 def in_window(ts):
