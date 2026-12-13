@@ -1,0 +1,40 @@
+# Model registry. One entry per deployed model. The API reads this file;
+# CI validates it (ml/tools/validate_registry.py). *.onnx files are NOT in git:
+# attach them to a GitHub Release and copy them next to this file.
+#
+# status: planned -> trained -> active.  Only "active" models are loaded by the API.
+models:
+  - name: coverage
+    task: coverage_estimation          # image -> fraction of frame covered by waste
+    version: 0.0.0
+    file: coverage_v0.onnx
+    status: planned
+    owner: pranavpeshkar7
+    source: ml/models/coverage
+    input: {size: [256, 256], channels: RGB, scale: "0-1", mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+    output: {kind: scalar, field: coverage_pct, range: [0, 100]}
+    model_card: docs/model_cards/coverage.md
+
+  - name: semantic
+    task: multilabel_classification    # image -> independent probability per tag
+    version: 0.0.0
+    file: semantic_v0.onnx
+    status: planned
+    owner: pranavpeshkar7
+    source: ml/models/semantic
+    input: {size: [224, 224], channels: RGB, scale: "0-1", mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+    output: {kind: multilabel, field: tags, activation: sigmoid, threshold: 0.5}
+    labels: [bagged, loose, mixed, burnt, construction_debris]
+    model_card: docs/model_cards/semantic.md
+
+  - name: severity
+    task: classification               # image -> clean | moderate | severe
+    version: 0.0.0
+    file: severity_v1.onnx
+    status: planned
+    owner: UNASSIGNED                  # nobody owns this yet; see PR description
+    source: ml/train_cls.py
+    input: {size: [256, 256], channels: RGB, scale: "0-1", mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+    output: {kind: classification, field: severity, activation: softmax}
+    labels: [clean, moderate, severe]
+    model_card: docs/model_cards/severity.md

@@ -1,0 +1,22 @@
+# Label schema: the ONE place label names are defined.
+# Training code, the registry and the API must all use these exact strings.
+# Changing this file = bumping schema_version and telling the whole team.
+schema_version: 1
+
+severity:            # exactly one per photo; stored in predictions.severity (DB CHECK constraint)
+  - clean
+  - moderate
+  - severe
+
+tags:                # zero or more per photo; stored in predictions.tags
+  - bagged
+  - loose
+  - mixed
+  - burnt
+  - construction_debris
+  - near_drain
+
+# OPEN DECISIONS (resolve in a PR that edits this file):
+#  1. construction_debris is new: it is not in api/app/services/inference.py TAGS yet.
+#  2. near_drain is in the API today but is not in Model 2's described outputs.
+#     Either Model 2 learns it, or it is derived from the ward/drain map instead.
