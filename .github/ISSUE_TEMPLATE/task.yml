@@ -1,0 +1,23 @@
+name: Task
+description: A piece of work for someone on the team
+labels: ["type:feat"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What needs to be done
+      description: One or two sentences. Link screenshots or files if useful.
+    validations: {required: true}
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: A checklist someone else could verify.
+      placeholder: "- [ ] ..."
+    validations: {required: true}
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [API, Web (field PWA / public site), Models and training, Data and labelling, Docs]
+    validations: {required: true}

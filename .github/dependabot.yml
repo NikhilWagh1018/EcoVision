@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /api
+    schedule: {interval: weekly, day: monday}
+    open-pull-requests-limit: 3
+    labels: [dependencies, "area:api"]
+  - package-ecosystem: npm
+    directory: /web/field-pwa
+    schedule: {interval: weekly, day: monday}
+    open-pull-requests-limit: 3
+    labels: [dependencies, "area:web"]
+  - package-ecosystem: npm
+    directory: /web/public-site
+    schedule: {interval: weekly, day: monday}
+    open-pull-requests-limit: 3
+    labels: [dependencies, "area:web"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly, day: monday}
+    labels: [dependencies, "type:ci"]
