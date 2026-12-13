@@ -1,23 +1,24 @@
-# Model card: coverage v<X.Y.Z>
+# Model card: coverage v0.1.0
 
-- **Owner:** @handle        - **Date:** YYYY-MM-DD        - **Registry entry:** `api/weights/registry.yaml`
-- **Weights:** GitHub Release `coverage-vX.Y.Z`
+- **Owner:** @pranavpeshkar7        - **Registry entry:** `api/weights/registry.yaml`
+- **Weights:** GitHub Release `models-v0.1.0`
+- **Source:** https://github.com/pranavpeshkar7/Model_1_Waste_Coverage_Estimator (commit 18e9236, `best_stage4.pt`)
 
 ## What it does
-One sentence: input -> output.
+Photo -> outlines of waste (YOLOv8s-seg, one class) -> % of the frame covered.
 
 ## Training data
-- Manifest filter / version used:
-- Images (train / val / test):  Split by `location_id`? yes/no
-- Source mix (field-collected / public / auto-labelled):
-- Label schema version:
+Labels generated automatically with Grounding DINO + SAM. Image counts and split: to be filled in by the owner.
 
-## Metrics (on held-out locations only)
+## Metrics (as reported in the source README)
 | Metric | Value | Notes |
 |---|---|---|
+| Coverage mean absolute error | about 8 percentage points | against auto-generated labels, not hand-drawn ones |
 
 ## Known failure cases
-Be specific: lighting, angle, waste types it confuses, anything not seen in training.
+- Narrow set of training scenes; unfamiliar ones (for example a flower field) can be outlined as waste.
+- Leaves and branches are labelled inconsistently.
+- Some masks have straight, box-like edges.
 
 ## Not validated
-What this model has NOT been tested on (e.g. monsoon photos, night, other cities).
+Not checked against hand-labelled Pune photos. Severity bands (5% and 30%) are untested guesses.

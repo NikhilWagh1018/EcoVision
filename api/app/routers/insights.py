@@ -172,7 +172,7 @@ def export_spots(db: Session = Depends(get_db)):
                w.name AS ward, s.status, s.first_reported_at::date AS reported_on, s.last_cleaned_at::date AS cleared_on,
                round(({DAYS_OPEN})::numeric, 0) AS days_open,
                (SELECT COALESCE(p.corrected_severity, p.severity) FROM reports r JOIN predictions p ON p.report_id = r.id
-                 WHERE r.spot_id = s.id ORDER BY r.captured_at DESC LIMIT 1) AS severity_ai
+                 WHERE r.spot_id = s.id AND r.kind = 'before' ORDER BY r.captured_at DESC LIMIT 1) AS severity_ai
                {{extra}}
         FROM (SELECT * FROM spots WHERE status <> 'removed') s LEFT JOIN wards w ON w.id = s.ward_id ORDER BY s.id"""
     extra = """, (SELECT r.severity_user FROM reports r WHERE r.spot_id = s.id AND r.severity_user IS NOT NULL ORDER BY r.captured_at DESC LIMIT 1) AS severity_reported,

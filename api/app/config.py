@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     # Reports one phone can send per day (stops one person flooding the map). 0 switches the limit off.
     daily_report_limit: int = 5
     clean_coverage_pct: float = 5
+    # Coverage at or above this is "severe". A starting guess, not yet checked against field data.
+    severe_coverage_pct: float = 30
+    # False: a person decides every cleanup. Turn on only after the coverage model is validated.
+    model_auto_verdict: bool = False
     # Deployed website addresses allowed to call the API, comma-separated (no trailing slash).
     # Example: https://ecovision-map.pages.dev,https://ecovision-field.pages.dev
     cors_origins: str = ""

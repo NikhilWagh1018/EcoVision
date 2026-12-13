@@ -1,38 +1,39 @@
-# Model registry. One entry per deployed model. The API reads this file;
-# CI validates it (ml/tools/validate_registry.py). *.onnx files are NOT in git:
-# attach them to a GitHub Release and copy them next to this file.
+# Model registry: the API reads this file, CI checks it (ml/tools/validate_registry.py).
+# *.onnx files are NOT in git. They are attached to a GitHub Release; download them into this folder.
 #
-# status: planned -> trained -> active.  Only "active" models are loaded by the API.
+# status: planned -> trained -> active. The API loads "trained" and "active" models whose file is present.
 models:
   - name: coverage
-    task: coverage_estimation          # image -> fraction of frame covered by waste
-    version: 0.0.0
-    file: coverage_v0.onnx
-    status: planned
+    task: coverage_estimation          # image -> % of the frame covered by waste
+    version: 0.1.0
+    file: coverage_v0.1.0.onnx
+    sha256: 23841c99d00964fb04d3071202d25d28eb938c8dd8ab98c22179294a57ed9df1
+    status: trained
     owner: pranavpeshkar7
     source: ml/models/coverage
-    input: {size: [256, 256], channels: RGB, scale: "0-1", mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
-    output: {kind: scalar, field: coverage_pct, range: [0, 100]}
+    input: {size: [1024, 1024], resize: letterbox, pad_value: 114, channels: RGB, scale: "0-1"}
+    output: {kind: scalar, field: coverage_pct, range: [0, 100], confidence: 0.35, iou: 0.7}
     model_card: docs/model_cards/coverage.md
 
   - name: semantic
     task: multilabel_classification    # image -> independent probability per tag
-    version: 0.0.0
-    file: semantic_v0.onnx
-    status: planned
+    version: 0.1.0
+    file: semantic_v0.1.0.onnx
+    sha256: 9ad2d44a99abb7ce09bb61017130a91da32e10525dfcee8bd55aa9cf2d2d210a
+    status: trained
     owner: pranavpeshkar7
     source: ml/models/semantic
-    input: {size: [224, 224], channels: RGB, scale: "0-1", mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+    input: {size: [224, 224], resize: pad, pad_color: [124, 116, 104], channels: RGB, scale: "0-1", mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
     output: {kind: multilabel, field: tags, activation: sigmoid, threshold: 0.5}
-    labels: [bagged, loose, mixed, burnt, construction_debris]
+    labels: [bagged, loose, mixed, burnt, construction_debris]   # order matches the training checkpoint
     model_card: docs/model_cards/semantic.md
 
   - name: severity
-    task: classification               # image -> clean | moderate | severe
+    task: classification               # no model yet: the API derives severity from coverage
     version: 0.0.0
     file: severity_v1.onnx
     status: planned
-    owner: UNASSIGNED                  # nobody owns this yet; see PR description
+    owner: UNASSIGNED
     source: ml/train_cls.py
     input: {size: [256, 256], channels: RGB, scale: "0-1", mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
     output: {kind: classification, field: severity, activation: softmax}

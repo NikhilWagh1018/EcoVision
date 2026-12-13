@@ -18,7 +18,7 @@ router = APIRouter(prefix="/api/v1", tags=["spots"])
 def decide_verdict(checks_ok: bool, pred: inference.Prediction, before_cov: float | None) -> str:
     if not checks_ok:
         return "rejected"
-    if pred.coverage_pct is None:  # no model yet -> human decides
+    if not settings.model_auto_verdict or pred.coverage_pct is None:  # human decides
         return "pending_review"
     if pred.coverage_pct <= settings.clean_coverage_pct:
         return "clean"
