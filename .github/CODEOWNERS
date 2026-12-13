@@ -1,6 +1,3 @@
-# The listed owner must approve PRs that touch these paths.
-# Add the other two teammates here once they are collaborators on the repo.
-*                       @NikhilWagh1018
-/ml/models/             @pranavpeshkar7
-/ml/labels.yaml         @NikhilWagh1018 @pranavpeshkar7
-/api/weights/registry.yaml  @NikhilWagh1018 @pranavpeshkar7
+# Only the project lead's approval counts for merging (rule: "Require review from Code Owners").
+# Teammates open PRs, read CI results, fix their own errors and respond to review.
+*   @NikhilWagh1018
