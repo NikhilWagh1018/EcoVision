@@ -1,0 +1,27 @@
+name: Weekly contribution report
+on:
+  schedule:
+    - cron: '30 3 * * 1'     # Monday 09:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build report
+        run: python3 .github/scripts/contribution_report.py --out report.md
+      - name: Publish as an issue assigned to the repo owner
+        run: |
+          gh label create report --color ededed --description "Automated weekly contribution report" --force
+          gh issue create --title "Contribution report: week ending $(date -u +%F)" \
+            --body-file report.md --label report --assignee "${{ github.repository_owner }}"

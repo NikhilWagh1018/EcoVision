@@ -1,0 +1,27 @@
+name: Model experiment
+description: Train or evaluate a model
+labels: ["type:model"]
+body:
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model
+      options: [coverage (Model 1), semantic (Model 2), severity, new model]
+    validations: {required: true}
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: What are we trying, and why?
+    validations: {required: true}
+  - type: textarea
+    id: data
+    attributes:
+      label: Data used
+      description: Manifest filter or version, number of images, split rule.
+    validations: {required: true}
+  - type: textarea
+    id: success
+    attributes:
+      label: Success metric
+      description: The number that tells us it worked (measured on held-out locations).
+    validations: {required: true}

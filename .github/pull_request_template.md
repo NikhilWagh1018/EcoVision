@@ -1,15 +1,10 @@
 ## What changed and why
 <!-- One or two sentences. -->
 
-## Type
-- [ ] App feature / fix
-- [ ] Model (training, export, new version)
-- [ ] Data or label schema
-- [ ] Docs
+Closes #<!-- issue number; every PR should come from an issue -->
 
 ## Checklist
-- [ ] Tests pass locally (`cd api && pytest`)
-- [ ] `python ml/tools/validate_registry.py` passes
+- [ ] CI is green (open **Checks** below, click **Details** on anything red, fix and push again)
 - [ ] No images, datasets or `.onnx` files committed
 - [ ] If a model changed: model card updated, registry version bumped, weights attached to a Release
 - [ ] If `ml/labels.yaml` changed: I told the team and checked the API tags still match

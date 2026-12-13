@@ -1,0 +1,18 @@
+[
+  {"name": "type:feat",   "color": "0e8a16", "description": "New feature or improvement"},
+  {"name": "type:fix",    "color": "d73a4a", "description": "Bug fix"},
+  {"name": "type:model",  "color": "5319e7", "description": "Model training, export or evaluation"},
+  {"name": "type:data",   "color": "fbca04", "description": "Dataset, labels or manifest"},
+  {"name": "type:docs",   "color": "0075ca", "description": "Documentation only"},
+  {"name": "type:ci",     "color": "bfd4f2", "description": "CI, automation, repo settings"},
+  {"name": "area:api",    "color": "c5def5", "description": "FastAPI backend"},
+  {"name": "area:web",    "color": "c5def5", "description": "Field PWA or public site"},
+  {"name": "area:ml",     "color": "c5def5", "description": "Models and training code"},
+  {"name": "area:data",   "color": "c5def5", "description": "Data and labelling"},
+  {"name": "area:docs",   "color": "c5def5", "description": "Docs and model cards"},
+  {"name": "needs-decision", "color": "e99695", "description": "Blocked until the lead decides"},
+  {"name": "blocked",     "color": "b60205", "description": "Waiting on something else"},
+  {"name": "priority:high", "color": "b60205", "description": "Do this first"},
+  {"name": "dependencies", "color": "0366d6", "description": "Automated dependency update"},
+  {"name": "report",      "color": "ededed", "description": "Automated weekly contribution report"}
+]

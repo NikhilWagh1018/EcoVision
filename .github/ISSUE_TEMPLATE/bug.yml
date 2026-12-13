@@ -1,0 +1,19 @@
+name: Bug
+description: Something is broken
+labels: ["type:fix"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ..."
+    validations: {required: true}
+  - type: input
+    id: where
+    attributes:
+      label: Where (URL, screen, endpoint) and when
