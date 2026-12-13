@@ -19,3 +19,6 @@ python train_cls.py --csv data/cls_labels.csv --img-dir data/images
 python export_onnx.py
 ```
 Your existing Colab notebooks (Annotation.ipynb, waste_pipeline.ipynb) belong in `autolabel/`; move the logic of `autolabel.py` there as a script.
+
+## Team workflow
+See `CONTRIBUTING.md` at the repo root. Contracts: `ml/labels.yaml` (label names), `api/weights/registry.yaml` (deployed models), `docs/model_cards/` (one per model). Validate with `python ml/tools/validate_registry.py`.

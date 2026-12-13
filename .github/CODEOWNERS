@@ -1,0 +1,6 @@
+# The listed owner must approve PRs that touch these paths.
+# Add the other two teammates here once they are collaborators on the repo.
+*                       @NikhilWagh1018
+/ml/models/             @pranavpeshkar7
+/ml/labels.yaml         @NikhilWagh1018 @pranavpeshkar7
+/api/weights/registry.yaml  @NikhilWagh1018 @pranavpeshkar7

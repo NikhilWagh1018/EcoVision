@@ -9,3 +9,11 @@ node_modules/
 *.ipynb_checkpoints
 *.tsbuildinfo
 dist/
+
+# ML: data, weights and run outputs stay out of git (see CONTRIBUTING.md)
+ml/data/*
+!ml/data/manifest.csv
+!ml/data/README.md
+*.pt
+*.pth
+runs/
