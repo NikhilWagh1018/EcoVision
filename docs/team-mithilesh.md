@@ -1,6 +1,6 @@
 Name: Mithilesh
 
-GitHub: your-username
+GitHub: mithileshnw-svg
 
 I want to work on: tester
 
