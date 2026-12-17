@@ -10,7 +10,7 @@ models:
     sha256: 23841c99d00964fb04d3071202d25d28eb938c8dd8ab98c22179294a57ed9df1
     status: trained
     owner: pranavpeshkar7
-    source: ml/models/coverage
+    source: ml/workspace/model1_coverage
     input: {size: [1024, 1024], resize: letterbox, pad_value: 114, channels: RGB, scale: "0-1"}
     output: {kind: scalar, field: coverage_pct, range: [0, 100], confidence: 0.35, iou: 0.7}
     model_card: docs/model_cards/coverage.md
@@ -22,7 +22,7 @@ models:
     sha256: 9ad2d44a99abb7ce09bb61017130a91da32e10525dfcee8bd55aa9cf2d2d210a
     status: trained
     owner: pranavpeshkar7
-    source: ml/models/semantic
+    source: ml/workspace/model2_semantic
     input: {size: [224, 224], resize: pad, pad_color: [124, 116, 104], channels: RGB, scale: "0-1", mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
     output: {kind: multilabel, field: tags, activation: sigmoid, threshold: 0.5}
     labels: [bagged, loose, mixed, burnt, construction_debris]   # order matches the training checkpoint
@@ -34,7 +34,7 @@ models:
     file: severity_v1.onnx
     status: planned
     owner: UNASSIGNED
-    source: ml/train_cls.py
+    source: none
     input: {size: [256, 256], channels: RGB, scale: "0-1", mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
     output: {kind: classification, field: severity, activation: softmax}
     labels: [clean, moderate, severe]

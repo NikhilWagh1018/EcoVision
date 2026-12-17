@@ -20,7 +20,7 @@ Not enforced by GitHub, tracked in the open so anyone can see it. Every task is 
 
 | Area | Path | Focus |
 |---|---|---|
-| Models 1 and 2 | `ml/models/` | @pranavpeshkar7 |
+| Models 1 and 2 | `ml/workspace/` | @pranavpeshkar7 |
 | Data and labelling | `ml/data/` | _to be assigned_ |
 | Docs, model cards, testing | `docs/` | _to be assigned_ |
 | API, web, database, registry | `api/`, `web/`, `db/` | @NikhilWagh1018 |
@@ -37,7 +37,7 @@ Not enforced by GitHub, tracked in the open so anyone can see it. Every task is 
 3. **Model card**: `docs/model_cards/<name>.md`. Required before a model can be `active`.
 
 ## Adding or updating a model
-1. Train in `ml/models/<name>/` on a `model/<name>-<change>` branch.
+1. Train in `ml/workspace/<model>/` on a `model/<name>-<change>` branch.
 2. Export to ONNX. Check the exported file reproduces the PyTorch output on 10 sample images.
 3. Attach the `.onnx` to a **GitHub Release** tagged `<name>-vX.Y.Z`. Never commit weights.
 4. Update the registry entry (version, file, status) and the model card (data version, metrics, failure cases).
