@@ -10,5 +10,4 @@ Run commands from inside the model folder, so relative paths work.
 ## Files that are not in GitHub
 Copy these in by hand. Never commit them.
 
-- `model2_semantic/EcoVision_Model2_20261113_170800/ecovision_model2_best.pt`
 - photos and datasets
