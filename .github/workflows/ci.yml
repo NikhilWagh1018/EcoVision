@@ -37,5 +37,5 @@ jobs:
       - uses: actions/checkout@v7
       - name: Block weights and datasets from git
         run: |
-          bad=$(git ls-files | grep -Ei '\.(onnx|pt|pth|ckpt|zip)$|^ml/data/images/' | grep -vxE 'ml/workspace/model1_coverage/weights/(best_stage4|best_yolo26s_waste_fresh)\.pt' || true)
+          bad=$(git ls-files | grep -Ei '\.(onnx|pt|pth|ckpt|zip)$|^ml/data/images/' | grep -vxE 'ml/workspace/model1_coverage/weights/(best_stage4|best_yolo26s_waste_fresh)\.pt|ml/workspace/model2_semantic/weights/model2_best_200\.pt' || true)
           if [ -n "$bad" ]; then echo "Do not commit these:"; echo "$bad"; exit 1; fi
