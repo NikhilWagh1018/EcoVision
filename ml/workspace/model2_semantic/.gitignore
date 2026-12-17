@@ -1,0 +1,94 @@
+
+# ==========================================
+# Python Virtual Environments
+# ==========================================
+.waste/
+.venv/
+venv/
+env/
+.ENV/
+virtualenv/
+
+# ==========================================
+# Python Cache and Compiled Files
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ==========================================
+# Raw Datasets and Archives
+# ==========================================
+/Dataset/
+/Dataset.zip
+/dataset_sheet.xlsx
+data/raw/
+*.zip
+*.rar
+*.7z
+
+# ==========================================
+# Machine Learning Temporary Files
+# ==========================================
+runs/
+checkpoints/
+wandb/
+lightning_logs/
+*.ckpt
+*.pth
+last.pt
+
+# ==========================================
+# Environment Variables and Secrets
+# ==========================================
+.env
+.env.*
+!.env.example
+secrets.toml
+*.pem
+*.key
+credentials.json
+
+# ==========================================
+# IDE and Editor Files
+# ==========================================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ==========================================
+# Jupyter Notebook Cache
+# ==========================================
+.ipynb_checkpoints/
+
+# ==========================================
+# Testing and Build Files
+# ==========================================
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# ==========================================
+# Logs and Temporary Files
+# ==========================================
+*.log
+*.tmp
+*.bak
+~$*
+
+# ==========================================
+# Operating System Files
+# ==========================================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# model weights stay on Drive
+*.pt
