@@ -56,6 +56,6 @@ def test_rate_handles_zero():
 
 def test_routes_registered():
     from app.main import app
-    paths = {r.path for r in app.routes}
+    paths = app.openapi()["paths"]
     assert "/api/v1/analytics/heatmap" in paths
     assert "/api/v1/analytics/summary" in paths
