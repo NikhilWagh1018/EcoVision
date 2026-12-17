@@ -11,6 +11,10 @@ updates:
     open-pull-requests-limit: 3
     labels: [dependencies, "area:web"]
     ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "vite-plugin-pwa"
+        update-types: ["version-update:semver-major"]
       # plugin-react 6 needs vite 8, which needs a matching vite-plugin-pwa.
       # Upgrade these together by hand, not through Dependabot.
       - dependency-name: "vite"
@@ -32,6 +36,10 @@ updates:
     open-pull-requests-limit: 3
     labels: [dependencies, "area:web"]
     ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "vite-plugin-pwa"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "vite"
         update-types: ["version-update:semver-major"]
       - dependency-name: "@vitejs/plugin-react"
