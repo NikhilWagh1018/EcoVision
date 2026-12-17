@@ -16,7 +16,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Create or update every label in .github/labels.json
         run: |
           jq -c '.[]' .github/labels.json | while read -r l; do

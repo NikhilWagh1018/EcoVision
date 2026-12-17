@@ -17,7 +17,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       GITHUB_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build report
         run: python3 .github/scripts/contribution_report.py --out report.md
       - name: Publish as an issue assigned to the repo owner
