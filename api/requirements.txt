@@ -14,4 +14,4 @@ onnxruntime==1.32.0
 pytest==8.3.4
 httpx==0.28.1
 shapely==2.0.6
-pyyaml==6.0.2
+pyyaml==6.0.5
