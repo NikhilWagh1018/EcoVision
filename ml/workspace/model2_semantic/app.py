@@ -39,7 +39,7 @@ def load_model(path, modified_ns):
         raise ValueError("Invalid checkpoint thresholds.")
     return model, labels, config, transform, thresholds, checkpoint["epoch"]
 
-candidates = sorted(set(BASE.glob("ecovision_model2_best.pt")) | set(BASE.glob("EcoVision_Model2_*/ecovision_model2_best.pt")))
+candidates = sorted(set(BASE.glob("ecovision_model2_best.pt")) | set(BASE.glob("weights/model2_best_200.pt")))
 if not candidates:
     st.error("Checkpoint not found. Place ecovision_model2_best.pt beside app.py, or keep it inside your extracted EcoVision_Model2_* folder beside app.py.")
     st.stop()
